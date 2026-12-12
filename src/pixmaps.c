@@ -59,7 +59,7 @@
 #include "xpm.h"
 
 /*for memcpy*/
-#include <memory.h>
+#include <string.h>
 
 /*extern unsigned char *ProcessXpm3Data();*/
 

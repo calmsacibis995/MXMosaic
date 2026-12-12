@@ -14,6 +14,9 @@ for the original porting work, and to Marc Andreessen, Eric Bina and the
 rest of the NCSA team for kicking things off.
 
 ---
+### Linux (Ubuntu/Debian)
+
+* First, install these packages:
 
 ## Building from Source
 
@@ -135,3 +138,18 @@ focal → resolute, driven by `debian/Jenkinsfile`.
 NCSA Mosaic is Copyright © 1993–1997 Board of Trustees of the University
 of Illinois. Non-commercial use is free of charge. See `COPYRIGHT` for
 the full terms.
+      src/Mosaic
+
+### Windows (Cygwin)
+
+NCSA Mosaic is an X11/Motif application. On Windows, the supported build path is via Cygwin with an X server (e.g. Cygwin/X).
+
+* Install Cygwin (x86_64) and these packages (via the Cygwin setup program): `gcc-core`, `make`, `libXm-devel` (OpenMotif/Motif), `libX11-devel`, `libXt-devel`, `libXmu-devel`, `libXext-devel`, `libXpm-devel`, `libpng-devel`, `libjpeg-devel`, `zlib-devel`, and `libnsl-devel`.
+
+* From a Cygwin shell, build with:
+
+      make cygwin
+
+* Start an X server (e.g. `startxwin`) and run:
+
+      src/Mosaic.exe

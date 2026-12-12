@@ -56,7 +56,7 @@
 #include <string.h>
 
 /*for memcpy*/
-#include <memory.h>
+#include <string.h>
 
 #include "cci.h"
 

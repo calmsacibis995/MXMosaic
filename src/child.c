@@ -157,7 +157,7 @@ union wait stat_loc;
 int stat_loc;
 #endif
 
-#if defined SVR4 || defined _UNICOS
+#if defined(SVR4) || defined(_UNICOS) || defined(__CYGWIN__)
 	pid = waitpid((pid_t)(-1),NULL,WNOHANG);
 	signal(SIGCHLD, (void (*)())ChildTerminated); /*Solaris resets the signal on a catch*/
 #else

@@ -64,7 +64,7 @@
 #include "../libwww2/HTAAUtil.h"
 
 /*for memcpy*/
-#include <memory.h>
+#include <string.h>
 
 extern Display *dsp;
 void mo_add_to_rbm_history();
