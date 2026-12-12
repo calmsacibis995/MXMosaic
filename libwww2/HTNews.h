@@ -45,6 +45,14 @@ typedef struct NEWSART {
 
 extern NewsArt *CurrentArt;
 
+extern void news_status(char *url, int *prevt, int *nextt, int *prev,
+			int *next, int *follow);
+extern void news_prevt(char *url);
+extern void news_nextt(char *url);
+extern void news_prev(char *url);
+extern void news_next(char *url);
+extern void news_index(char *url);
+
 
 #endif /* HTNEWS_H */
 

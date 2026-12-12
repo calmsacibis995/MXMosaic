@@ -1,5 +1,6 @@
 #include "../config.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include <X11/Xlib.h>
@@ -250,6 +251,7 @@ int y;
 
 
 /* print out the table to stdout */
+void
 TableDump(t)
 TableInfo *t;
 {
@@ -411,6 +413,7 @@ register int width;
 	return(maxWidth);
 }
 
+void
 TableCalculateDimensions(hw,t,pageWidth)
 HTMLWidget hw;
 TableInfo *t;
@@ -1065,6 +1068,7 @@ char *tptr;
 
 
 
+void
 TableDisplayField(hw,eptr,field,x,y,width,height)
 HTMLWidget hw;
 struct ele_rec *eptr;
@@ -1079,11 +1083,11 @@ int baseLine;
 int yy;
 
 	if (field->type == F_NONE) { /* nothing to display in field */
-		return -1;
+		return;
 		}
 
 	if (field->type != F_TEXT) { /* routine only does text at this time */
-		return -1;
+		return;
 		}
 
 	/* adjust for aesthetic surounding space */

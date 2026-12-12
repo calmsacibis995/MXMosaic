@@ -65,6 +65,7 @@
 
 #include <errno.h>
 #include <string.h>
+#include <ctype.h>
 
 #ifndef VMS
 #include <sys/types.h>

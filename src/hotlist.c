@@ -56,11 +56,15 @@
 #include "hotlist.h"
 #include "hotfile.h"
 #include "gui.h"
+#include "gui-popup.h"
+#include "gui-documents.h"
+#include "gui-dialogs.h"
 #include "mo-www.h"
 #include <time.h>
 #include <Xm/List.h>
 #include <Xm/TextF.h>
 #include <Xm/ToggleBG.h>
+#include <Xm/FileSB.h>
 #include <sys/types.h>
 
 #include "bitmaps/hotlist.xbm"

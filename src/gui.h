@@ -104,6 +104,8 @@ void mo_make_popup();
 
 void mo_gui_check_security_icon_in_win(int type, mo_window *win);
 void mo_gui_check_security_icon(int type);
+void mo_flush_passwd_cache(mo_window *win);
+void mo_gui_apply_default_icon(void);
 
 void mo_assemble_controls(mo_window *win, int detach);
 
@@ -114,6 +116,7 @@ mo_status mo_register_dtm_blip (void);
 #endif
 
 void mo_do_gui (int, char **);
+void mo_switch_mode (mo_window *win);
 
 
 

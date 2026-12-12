@@ -56,6 +56,8 @@
 #include "gui.h"
 #include "mo-www.h"
 #include "gui-popup.h"
+#include "gui-documents.h"
+#include <Xm/List.h>
 #include <time.h>
 #include <sys/types.h>
 #include "libhtmlw/HTML.h"

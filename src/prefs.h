@@ -327,6 +327,7 @@ Boolean get_pref_boolean(long pref_id);
 float get_pref_float(long pref_id);
 
 void set_pref_boolean(long pref_id, int value);
+void set_pref_int(long pref_id, int value);
 void set_pref(long pref_id, void *incoming);
 
 void mo_preferences_dialog(mo_window *win);

@@ -52,6 +52,13 @@ extern WWW_CONST char * HTHostName NOPARAMS;
 /* Send file to server */
 extern int HTFTPSend PARAMS (( char * name ));
 
+/* Forget the cached directory listings. */
+extern void HTFTPClearCache NOPARAMS;
+
+/* Create and remove directories on the FTP site. */
+extern int HTFTPMkDir PARAMS (( char * name ));
+extern int HTFTPRemove PARAMS (( char * name ));
+
 #endif
 
 /*

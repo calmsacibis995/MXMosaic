@@ -63,3 +63,5 @@
    the source whenever something changed. */
 
 void ClearTempBongedProxies();
+void ShowProxyDialog(mo_window *win);
+void ShowNoProxyDialog(mo_window *win);

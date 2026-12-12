@@ -79,6 +79,14 @@ mo_status mo_post_print_window (mo_window *);
 mo_status mo_post_source_window (mo_window *);
 mo_status mo_post_search_window (mo_window *);
 mo_status mo_post_subscribe_win (mo_window *);
+mo_status mo_edit_source (mo_window *);
+mo_status mo_save_window (mo_window *win, char *fname,
+			  mo_format_token save_format);
+mo_status mo_print_window (mo_window *win,
+			   mo_format_token print_format, char *lpr);
+mo_status mo_search_window (mo_window *win, char *str, int backward,
+			    int caseless, int news);
+int pathEval (char *dest, char *src);
 
 
 #endif

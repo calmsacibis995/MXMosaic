@@ -184,6 +184,12 @@ extern void HTSetConversion PARAMS((
         float           secs_per_byte
 ));
 
+extern void HTRemoveConversion PARAMS((
+        WWW_CONST char *    rep_in,
+        WWW_CONST char *    rep_out,
+        HTConverter *   converter
+));
+
 
 /*
 

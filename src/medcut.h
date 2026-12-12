@@ -52,6 +52,11 @@
  * mosaic-x@ncsa.uiuc.edu.                                                  *
  ****************************************************************************/
 
+
+/* Reduce the colors in an image to a representative palette. */
+extern void MedianCut(unsigned char *data, int *w, int *h, XColor *colrs,
+		      int start_cnt, int end_cnt);
+
 /*
  * Created: Wed Apr 10 17:41:00 CDT 1996
  * Author: Dan Pape

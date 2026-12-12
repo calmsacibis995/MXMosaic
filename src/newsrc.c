@@ -54,6 +54,7 @@
 #include "../config.h"
 #include "mosaic.h"
 #include "newsrc.h"
+#include "libwww2/HTAlert.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>

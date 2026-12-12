@@ -89,7 +89,6 @@ extern int htmlwTrace;
 
 extern struct ele_rec *AddEle();
 extern void FreeLineList();
-extern void FreeObjList();
 extern int SwapElements();
 extern struct ele_rec **MakeLineList();
 extern char *ParseMarkTag();
@@ -105,8 +104,6 @@ extern ImageInfo *NoImageData();
 extern ImageInfo *DelayedImageData();
 extern Pixmap NoImage();
 extern Pixmap DelayedImage();
-extern Pixmap InfoToImage();
-extern int caseless_equal();
 extern void clean_white_space();
 extern void WidgetRefresh();
 extern WidgetInfo *MakeWidget();
@@ -2691,6 +2688,7 @@ FormatPlace(hw, mptr, x, y, width)
 	}
 }
 
+int
 TablePlace(hw,mptr,x,y,width)
 HTMLWidget hw;
 struct mark_up **mptr;

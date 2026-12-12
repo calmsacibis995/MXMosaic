@@ -55,10 +55,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#ifdef VMS   /* PGE */
 #include <ctype.h>
-#endif
 
 #ifndef DEBUG
 

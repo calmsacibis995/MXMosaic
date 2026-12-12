@@ -54,6 +54,7 @@
 #include "../config.h"
 #include "mosaic.h"
 #include "globalhist.h"
+#include "img.h"
 #include "mo-www.h"
 #include "libhtmlw/HTML.h"
 #include <time.h>

@@ -54,11 +54,13 @@
 #include "../config.h"
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
 /*for memcpy*/
 #include <string.h>
 
 #include "cci.h"
+#include "accept.h"
 
 #ifndef DISABLE_TRACE
 extern int srcTrace;

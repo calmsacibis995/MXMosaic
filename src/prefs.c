@@ -80,13 +80,16 @@
 /***************************/
 
 static prefsStructP thePrefsStructP;
+#if PREFS_FILE_IO
 static char prefs_file_pathname[512];
+#endif
 
 
 /********************************/
 /* Static function declarations */
 /********************************/
 
+#if PREFS_FILE_IO
 static Boolean revert_preferences_file(prefsStructP inPrefsStruct);
 static Boolean write_preferences_file(prefsStructP inPrefsStruct);
 static Boolean create_prefs_filename(char *fname);
@@ -95,6 +98,7 @@ static Boolean write_pref_string(FILE *fp, long pref_id, char *string);
 static Boolean write_pref_int(FILE *fp, long pref_id, char *string);
 static Boolean write_pref_boolean(FILE *fp, long pref_id, char *string);
 static Boolean write_pref_float(FILE *fp, long pref_id, char *string);
+#endif
 
 
 /****************************************************************************
@@ -162,6 +166,7 @@ Boolean preferences_armegeddon(void) {
    Function: create_prefs_filename(char *fname)
    Desc:     Generates a full path name for the preferences file
  ***************************************************************************/
+#if PREFS_FILE_IO
 static Boolean create_prefs_filename(char *fname) {
 
     char *home_ptr, home[256];
@@ -188,6 +193,7 @@ static Boolean create_prefs_filename(char *fname) {
     return(1);
 
 }
+#endif /* PREFS_FILE_IO */
 
 
 /****************************************************************************
@@ -196,7 +202,6 @@ static Boolean create_prefs_filename(char *fname) {
  ***************************************************************************/
 Boolean read_preferences_file(prefsStructP inPrefsStruct) {
 
-    FILE *fp;
     Boolean successful = 1;
 
 
@@ -205,6 +210,8 @@ Boolean read_preferences_file(prefsStructP inPrefsStruct) {
         inPrefsStruct = thePrefsStructP;
 
 #if PREFS_FILE_IO
+
+    FILE *fp;
 
     /* look for the file */
     if(!create_prefs_filename(prefs_file_pathname)) {
@@ -238,6 +245,7 @@ Boolean read_preferences_file(prefsStructP inPrefsStruct) {
 }
 
 
+#if PREFS_FILE_IO
 /****************************************************************************
    Function: revert_preferences_file(prefsStructP inPrefsStruct)
    Desc:     Reverts the incoming prefs struct to the one last saved to
@@ -334,6 +342,7 @@ static Boolean write_pref_float(FILE *fp, long pref_id, char *string) {
 #endif
 
 }
+#endif /* PREFS_FILE_IO */
 
 
 /****************************************************************************
@@ -344,6 +353,7 @@ static Boolean write_pref_float(FILE *fp, long pref_id, char *string) {
              is already filled in, becuase all the default values are in
              xresources.h.
  ***************************************************************************/
+#if PREFS_FILE_IO
 static Boolean write_preferences_file(prefsStructP inPrefsStruct) {
 
 
@@ -530,6 +540,7 @@ static Boolean write_preferences_file(prefsStructP inPrefsStruct) {
 #endif
 
 }
+#endif /* PREFS_FILE_IO */
 
 
 
@@ -1034,6 +1045,7 @@ void *get_pref(long pref_id) {
           break;
     }
 
+    return (void *)NULL;
 }
 
 

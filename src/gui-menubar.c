@@ -56,6 +56,8 @@
 #include "main.h"
 #include "libhtmlw/HTML.h"
 #include "gui.h"
+#include "gui-documents.h"
+#include "gui-extras.h"
 #include "grpan.h"
 #include "gui-ftp.h"
 #include "gui-popup.h" /* for callback struct definition */
@@ -70,7 +72,10 @@
 #include "mo-www.h"
 #include "globalhist.h"
 #include "proxy.h"
+#include "proxy-dialogs.h"
+#include "mailto.h"
 #include "libwww2/HTNews.h"
+#include "libwww2/HTAlert.h"
 
 #include <sys/types.h>
 #include <sys/stat.h>

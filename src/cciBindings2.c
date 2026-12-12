@@ -61,8 +61,10 @@
 #include "cciBindings2.h"
 #include <X11/Intrinsic.h>
 #include "cciServer.h"
+#include "accept.h"
 #include "list.h"
 #include "memStuffForPipSqueeks.h"
+#include <Xm/ToggleB.h>
 
 #include "HTFormat.h"
 

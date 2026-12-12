@@ -55,6 +55,7 @@
 #include "mosaic.h"
 #include "gui-dialogs.h"
 #include "gui-documents.h"
+#include "gui-extras.h"
 #include "gui.h"
 #include "mo-www.h"
 
@@ -67,6 +68,7 @@
 #include <Xm/TextF.h>
 #include <Xm/DrawingA.h>
 #include <Xm/ScrollBar.h>
+#include <Xm/FileSB.h>
 
 #include <Xm/Protocols.h>
 

@@ -55,14 +55,25 @@
 #include "mosaic.h"
 #include "gui.h"
 #include "gui-documents.h"
+#include "gui-dialogs.h"
+#include "gui-news.h"
+#include "gui-popup.h"
+#include "img.h"
 #include "main.h"
 #include "mo-www.h"
 #include "gui-menubar.h"
+#include "annotate.h"
+#include "globalhist.h"
+#include "history.h"
+#include "hotlist.h"
 #include "proxy.h"
 #include "pan.h"
 #include "pixmaps.h"
 #include "libnut/system.h"
+#include "libnut/str-tools.h"
 #include "libwww2/HTAABrow.h"
+#include "libwww2/HTFTP.h"
+#include "cciBindings2.h"
 
 struct Proxy *noproxy_list = NULL, *proxy_list = NULL, *ReadProxies();
 
@@ -947,7 +958,7 @@ mo_status mo_set_current_cached_win (mo_window *win)
 }
 
 
-static connect_interrupt = 0;
+static int connect_interrupt = 0;
 extern int sleep_interrupt;
 
 XmxCallback (icon_pressed_cb)
@@ -2429,6 +2440,7 @@ void mo_switch_mode(mo_window *win)
 
 
 
+void
 mo_tool_state(struct toolbar *t,int state,int index)
 {
     if (use_tool[index]) {
@@ -3270,7 +3282,6 @@ void kill_splash()
 }
 
 
-extern gui_news_updateprefs (mo_window *win);
 void mo_set_agents(mo_window *win, int which);
 
 void mo_sync_windows(mo_window *win, mo_window *parent)

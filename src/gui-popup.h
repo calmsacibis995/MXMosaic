@@ -155,6 +155,8 @@ extern char *mo_escape_part();
 
 void mo_make_popup();
 void mo_init_hotmenu();
+void mo_init_hotlist_menu(mo_hotlist *list);
+void mo_reinit_hotlist_menu(mo_hotlist *list);
 
 void mo_add_to_rbm_history(mo_window *win, char *url, char *title);
 

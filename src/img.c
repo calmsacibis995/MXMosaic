@@ -59,7 +59,9 @@
 #include "mo-www.h"
 #include "globalhist.h"
 #include "picread.h"
+#include "medcut.h"
 #include "cci.h"
+#include "cciBindings2.h"
 extern int cci_event;
 
 #ifndef DISABLE_TRACE

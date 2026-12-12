@@ -29,7 +29,7 @@ struct tool {
 
 };
 
-int mo_tool_state(struct toolbar *t,int state, int index);
+void mo_tool_state(struct toolbar *t,int state, int index);
 
 
 

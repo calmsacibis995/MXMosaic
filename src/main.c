@@ -70,10 +70,13 @@
 
 #include <signal.h>
 #include <string.h>
+#if defined(__APPLE__)
+#include <stdlib.h>
+#else
 #include <malloc.h>
+#endif
 
 /* swp */
-#define _KCMS_H_
 #include "kcms.h"
 
 char *userPath=NULL;

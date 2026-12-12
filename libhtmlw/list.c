@@ -245,7 +245,6 @@ List theList;
 char *v;
 {
 struct LISTINSTANCE *l;
-char *retV;
 
 	if (!(l = SearchListByValue(theList,v)))
 		return(0);
@@ -262,7 +261,6 @@ char *retV;
 
 	theList->current = l->next;
 
-	retV = l->value;
 	FREE(l);
 
 	theList->listCount--;

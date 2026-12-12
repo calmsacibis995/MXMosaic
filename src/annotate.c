@@ -56,6 +56,9 @@
 
 #include "mosaic.h"
 #include "gui.h"
+#include "gui-documents.h"
+#include "gui-dialogs.h"
+#include "history.h"
 #include "mo-www.h"
 #include "pan.h"
 #include "grpan.h"
@@ -63,6 +66,8 @@
 #include <sys/types.h>
 #include <Xm/ToggleB.h>
 #include <Xm/TextF.h>
+#include <Xm/Text.h>
+#include <Xm/FileSB.h>
 #include "bitmaps/annotate.xbm"
 #include "libnut/system.h"
 

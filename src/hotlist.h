@@ -172,5 +172,5 @@ mo_status mo_setup_default_hotlist (void);
 mo_status mo_write_default_hotlist (void);
 mo_status mo_post_hotlist_win (mo_window *);
 mo_status mo_add_node_to_current_hotlist (mo_window *);
-
+void mo_rbm_myself_to_death (mo_window *win, int val);
 #endif

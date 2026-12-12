@@ -99,5 +99,7 @@ void setminmax(newsgroup_t *ng,long min, long max);
 void rereadseq(newsgroup_t *ng);
 int newsrc_init(char *newshost);
 int newsrc_kill (void);
+int newsrc_flush (void);
+void newsrc_initflush (void);
 
 #endif

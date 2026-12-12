@@ -637,6 +637,23 @@ struct mark_up {
 typedef struct _HTMLClassRec *HTMLWidgetClass;
 typedef struct _HTMLRec      *HTMLWidget;
 
+/*
+ * Functions shared between the HTML widget's source files.  They are
+ * declared here so every module sees a real prototype instead of relying
+ * on an implicit declaration.
+ */
+extern int caseless_equal(char *str1, char *str2);
+extern void clean_text(char *txt);
+extern int NoBodyImages(HTMLWidget w);
+extern int hw_do_bg(HTMLWidget w, char *bgname);
+extern int hw_do_color(HTMLWidget w, char *att, char *cname);
+extern Pixmap InfoToImage(HTMLWidget w, ImageInfo *img_info, int clip);
+extern int IsIsMapForm(HTMLWidget w, char *href);
+extern void BulletRefresh(HTMLWidget w, struct ele_rec *eptr);
+extern void GetMailtoKludgeInfo(char **url, char **subject);
+extern int HTMLLastId(Widget w);
+extern void FreeObjList(struct mark_up *list);
+
 extern WidgetClass htmlWidgetClass;
 
 

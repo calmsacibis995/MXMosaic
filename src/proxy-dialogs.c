@@ -70,12 +70,15 @@
 
 #ifdef __bsdi__
 #include <sys/malloc.h>
+#elif defined(__APPLE__)
+#include <stdlib.h>
 #else
 #include <malloc.h>
 #endif
 #include <string.h>
 #include "proxy.h"
 #include "mosaic.h"
+#include "gui.h"
 
 #define EDIT_ERROR "No entry in the proxy list is currently selected.\n\nTo edit an entry in the proxy list, select\nit with a double mouse click."
 
@@ -129,6 +132,8 @@ void AddProxyToList(), ShowProxyList(), EditProxyInfo(), CommitProxyInfo(),
 	CallRemoveProxy(), DestroyDialog(), PopProxyDialog(), DeleteProxy(),
 	EditNoProxyInfo(), CenterDialog(), ProxyHelpWindow(), HelpWindow(),
 	DisableProxy();
+
+static void AppendProxy(struct EditInfo *, struct Proxy *);
 
 #ifdef OTHER_TRANSPORT
 void	SetOptionMenuButtonLabel();
@@ -1881,6 +1886,7 @@ DestroyDialog(Widget w, XtPointer client, XtPointer call)
 	*flag = 0;
 }
 
+static void
 AppendProxy(struct EditInfo *pEditInfo, struct Proxy *p)
 {
 	struct Proxy *cur;

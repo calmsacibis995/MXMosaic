@@ -56,6 +56,11 @@
 #include "../config.h"
 #include "mosaic.h"
 #include "gui.h"
+#include "gui-dialogs.h"
+#include "mailto.h"
+#include <Xm/Text.h>
+#include <Xm/TextF.h>
+#include <Xm/FileSB.h>
 #include <stdio.h>
 
 #include "../libnut/url-utils.h"

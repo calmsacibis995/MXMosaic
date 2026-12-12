@@ -26,6 +26,7 @@ dev_::
 	@echo "  linux -- x86 running Linux 1.2.13 DYNAMIC"
 	@echo "  linux-static -- x86 running Linux 1.2.13 ALL STATIC"
 	@echo "  linux-static-motif -- x86 running Linux 1.2.13 STATIC MOTIF"
+	@echo "  darwin -- macOS (XQuartz + Homebrew Motif) DYNAMIC"
 	@echo "  unicos -- Cray PVP running UNICOS (tested with 10.0 and MOTIF)"
 	@echo "  cygwin -- x86/x86_64 running Cygwin (Windows, X11/Motif)"
 	@echo "  cygwin-static-motif -- Cygwin with static Motif"
@@ -118,6 +119,14 @@ p_linux_static_motif: rm_and_touch
 	"$(MAKE)" -f makefiles/Makefile.linux p_static_motifd DEV_ARCH=linux
 q_linux_static_motif: rm_and_touch
 	"$(MAKE)" -f makefiles/Makefile.linux q_static_motifd DEV_ARCH=linux
+
+dev_darwin: rm_and_touch darwin
+darwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.darwin DEV_ARCH=darwin
+p_darwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.darwin purifyd DEV_ARCH=darwin
+q_darwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.darwin quantifyd DEV_ARCH=darwin
 
 dev_unicos: rm_and_touch unicos
 unicos: rm_and_touch

@@ -70,11 +70,9 @@ struct timezone Tz;
 #include "HTMLamp.h"
 
 
-extern void FreeObjList();
 extern struct mark_up *AddObj();
 
 int NoBodyColors(Widget w);
-int NoBodyImages(Widget w);
 int ParseMarkType(char *str);
 
 char *ParseMarkTag();

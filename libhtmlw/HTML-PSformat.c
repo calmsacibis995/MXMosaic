@@ -67,6 +67,8 @@
 #include <math.h>
 #ifdef __bsdi__
 #include <sys/malloc.h>
+#elif defined(__APPLE__)
+#include <stdlib.h>
 #else
 #ifndef VAXC
 #include <malloc.h>

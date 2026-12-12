@@ -63,8 +63,21 @@
 #include <X11/Xaw/Scrollbar.h>
 #endif
 #include <X11/cursorfont.h>
+#include <X11/Xmu/StdSel.h>
 
 #include "../libnut/system.h"
+#include "../libnut/str-tools.h"
+
+#ifdef MOTIF
+/*
+ * Private Motif entry points used by the widget.  Motif does not install
+ * headers for them, so provide the prototypes here.
+ */
+extern void _XmDrawShadow(Display *display, Window window, GC top_gc,
+			  GC bottom_gc, Dimension shadow_thickness,
+			  int x, int y, int width, int height);
+extern Widget _XmInputForGadget(Widget widget, Position x, Position y);
+#endif /* MOTIF */
 
 #define	MARGIN_DEFAULT		20
 #define	CLICK_TIME		500
@@ -99,7 +112,7 @@ extern void MapWidgets();
 extern int SwapElements();
 extern int ElementLessThan();
 extern int IsDelayedHRef();
-extern int IsIsMapForm();
+
 extern int AnchoredHeight();
 extern char *ParseMarkTag();
 extern char *ParseTextToString();
@@ -751,7 +764,7 @@ XGCValues values;
 	return 0;
 }
 
-int NoBodyImages(Widget w) {
+int NoBodyImages(HTMLWidget w) {
 
 HTMLWidget hw = (HTMLWidget) w;
 
@@ -763,7 +776,8 @@ HTMLWidget hw = (HTMLWidget) w;
 }
 
 
-hw_do_bg(Widget w, char *bgname) {
+int
+hw_do_bg(HTMLWidget w, char *bgname) {
 
 ImageInfo *pic_data;
 HTMLWidget hw=(HTMLWidget) w;
@@ -819,7 +833,8 @@ XGCValues values;
 }
 
 
-hw_do_color(Widget w, char *att, char *cname)
+int
+hw_do_color(HTMLWidget w, char *att, char *cname)
 {
     int r,g,b;
     XColor ecol,col;
@@ -4023,9 +4038,8 @@ TrackMotion(w, event, params, num_params)
    The static globals mailToKludgeSubject, etc are set in HTMLInput when
    an anchor is clicked.
 */
-GetMailtoKludgeInfo(url,subject)
-char **url;
-char **subject;
+void
+GetMailtoKludgeInfo(char **url, char **subject)
 {
 	*url = mailToKludgeURL;
 	*subject = mailToKludgeSubject;

@@ -55,6 +55,8 @@
 #include "mosaic.h"
 #include "gui.h"
 #include "gui-news.h"
+#include "gui-documents.h"
+#include "gui-dialogs.h"
 #include "libnut/system.h"
 
 #include <Xm/LabelG.h>
@@ -66,12 +68,14 @@
 #include <Xm/TextF.h>
 
 #include <Xm/Protocols.h>
+#include <Xm/FileSB.h>
 
 #include "libhtmlw/HTML.h"
 
 #include <pwd.h>
 #include "newsrc.h"
 #include "libwww2/HTNews.h"
+#include "libwww2/HTAlert.h"
 
 
 #define MAX_BUF 512

@@ -55,6 +55,7 @@
 #include "mosaic.h"
 #include "gui.h"
 #include "gui-documents.h"
+#include "gui-dialogs.h"
 #include "gui-extras.h"
 #include "mo-www.h"
 #include "annotate.h"
@@ -62,6 +63,9 @@
 #include "libhtmlw/HTML.h"
 #include "cci.h"
 #include "cciBindings.h"
+#include "cciBindings2.h"
+#include "globalhist.h"
+#include "libwww2/HTNews.h"
 
 #include <Xm/List.h>
 

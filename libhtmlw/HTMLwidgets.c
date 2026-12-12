@@ -53,8 +53,11 @@
  ****************************************************************************/
 #include "../config.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
+
+#include "../libnut/str-tools.h"
 #ifdef MOTIF
 #include <Xm/Xm.h>
 #include <Xm/Frame.h>

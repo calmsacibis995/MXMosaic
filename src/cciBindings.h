@@ -62,5 +62,40 @@
    that file up because it was too big, and required a re-compile of all
    the source whenever something changed. */
 
+#ifndef __CCIBINDINGS_H__
+#define __CCIBINDINGS_H__
+
+#include "cci.h"
+
+void MCCIRequestDoCommand(int *retCode, char *retText, char *command,
+			  char *parameter);
+void MCCIRequestForm(MCCIPort client, int *retCode, char *retText,
+		     char *actionID, int status);
+void MCCIRequestGetURL(int *retCode, char *retText, char *url, int output,
+		       char *additionalHeader);
+void MCCIRequestSendAnchor(int *retCode, char *retText, MCCIPort client,
+			   int status);
+void MCCIRequestSendOutput(int *retCode, char *retText, MCCIPort client,
+			   int on, char *type);
+void MCCIRequestSendEvent(int *retCode, char *retText, MCCIPort client,
+			  int on);
+void MCCIRequestSendBrowserView(int *retCode, char *retText,
+				MCCIPort client, int on);
+void MCCIRequestPost(MCCIPort client, int *retCode, char *retText, char *url,
+		     char *contentType, char *postData, int dataLength,
+		     int output);
+void MCCIRequestDisplay(MCCIPort client, int *retCode, char *retText,
+			char *url, char *contentType, char *displayData,
+			int dataLength, int output);
+void MCCIRequestQuit(void);
+void MCCIRequestGetAnnotation(int *retCode, char *retText, char **retData,
+			      int *retDataLength, char *url, int type);
+void MCCIRequestPutAnnotation(int *retCode, char *retText, int type,
+			      char *url, char *annotation,
+			      int annotationLength);
+void MCCIRequestFileToURL(int *retCode, char *retText, char *fileName);
+
+#endif /* __CCIBINDINGS_H__ */
+
 
 

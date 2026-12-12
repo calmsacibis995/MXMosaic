@@ -52,6 +52,7 @@
  * mosaic-x@ncsa.uiuc.edu.                                                  *
  ****************************************************************************/
 #include "../config.h"
+#include <stdlib.h>
 #ifdef MOTIF
 
 /*
@@ -161,7 +162,7 @@ NewJot(w, width, height)
 		JotCurrent->w = w;
 		JotCurrent->width = width;
 		JotCurrent->height = height;
-		JotCurrent->pix = NULL;
+		JotCurrent->pix = None;
 		JotCurrent->drawing = False;
 		JotCurrent->strokes = NULL;
 		JotCurrent->last_stroke = NULL;
@@ -179,7 +180,7 @@ NewJot(w, width, height)
 		JotCurrent->w = w;
 		JotCurrent->width = width;
 		JotCurrent->height = height;
-		JotCurrent->pix = NULL;
+		JotCurrent->pix = None;
 		JotCurrent->drawing = False;
 		JotCurrent->strokes = NULL;
 		JotCurrent->last_stroke = NULL;

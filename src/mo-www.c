@@ -56,7 +56,11 @@
 #include "comment.h"
 #include "mo-www.h"
 #include "gui-dialogs.h"
+#include "gui-documents.h"
 #include "gui.h"
+#include "globalhist.h"
+#include "libnut/str-tools.h"
+#include <Xm/FileSB.h>
 #include <ctype.h>
 #include <stdio.h>
 

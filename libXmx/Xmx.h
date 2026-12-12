@@ -355,6 +355,13 @@ extern void XmxRSetOptionMenuHistory (XmxMenuRecord *, int);
 extern void XmxRSetValues (XmxMenuRecord *, int);
 extern Widget XmxRGetWidget (XmxMenuRecord *, int);
 
+extern void XmxMakeInfoDialogWait (Widget parent, XtAppContext app,
+				   char *infostr, char *titlestr,
+				   char *yesstr);
+extern void XmxMakeErrorDialogWait (Widget parent, XtAppContext app,
+				    char *infostr, char *titlestr,
+				    char *yesstr);
+
 extern XmxMenuRecord *XmxRMakeOptionMenu (Widget, String, XtCallbackProc,
                                           XmxOptionMenuStruct *);
 extern XmxMenuRecord *XmxRMakeToggleMenu (Widget, int, XtCallbackProc,

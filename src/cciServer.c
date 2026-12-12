@@ -58,7 +58,11 @@
 
 #include "memStuffForPipSqueeks.h"
 #include "cci.h"
+#include "cciBindings.h"
+#include "cciBindings2.h"
 #include "accept.h"
+#include "support.h"
+#include "libnut/str-tools.h"
 
 /* #define DEBUG */
 
@@ -77,6 +81,7 @@ int MCCIReturnListenPortSocketDescriptor()
 	return(listenPort);
 }
 
+void
 MCCICloseConnection(clientPort)
 MCCIPort clientPort;
 {
@@ -92,6 +97,7 @@ MCCIPort clientPort;
 
 }
 
+void
 MCCICloseAcceptPort()
 {
 	NetCloseAcceptPort(listenPort);
@@ -1188,6 +1194,7 @@ char *line;
 }
 
 
+int
 MCCISendAnchorHistory(client,url)
 MCCIPort client;
 char *url;

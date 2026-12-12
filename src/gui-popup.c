@@ -53,7 +53,9 @@
  ****************************************************************************/
 #include "../config.h"
 #include "mosaic.h"
+#include "gui.h"
 #include "gui-ftp.h"
+#include "gui-dialogs.h"
 #include "mo-www.h"
 
 #ifndef GUI_POPUP_H
@@ -62,6 +64,8 @@
 #endif
 
 #include "gui-documents.h"
+#include "libnut/system.h"
+#include "libnut/str-tools.h"
 
 #ifndef DISABLE_TRACE
 extern int srcTrace;

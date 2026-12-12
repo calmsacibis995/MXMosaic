@@ -62,5 +62,10 @@
    that file up because it was too big, and required a re-compile of all
    the source whenever something changed. */
 
+#include "cci.h"
+
+extern int ReadBuffer(MCCIPort s, char *data, int numBytesToRead);
+extern void GetWordFromString(char *text, char **retStart, char **retEnd);
+
 
 

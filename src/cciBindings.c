@@ -62,6 +62,15 @@
 #include "cciServer.h"
 #include "cciBindings.h"
 #include "cciBindings2.h"
+#include "gui-documents.h"
+#include "gui-dialogs.h"
+#include "gui-menubar.h"
+#include "globalhist.h"
+#include "history.h"
+#include "main.h"
+#include "support.h"
+#include "accept.h"
+#include "libnut/str-tools.h"
 #include "pan.h"
 #include "mo-www.h"
 #include "annotate.h"
@@ -950,6 +959,7 @@ int type;
 }
 
 
+void
 MCCIRequestPutAnnotation(retCode,retText,type,url,annotation,annotationLength)
 int *retCode;
 char *retText;
@@ -963,6 +973,7 @@ int annotationLength;
   }
 }
 
+void
 MCCIRequestFileToURL(retCode,retText,fileName)
 int *retCode;
 char *retText;

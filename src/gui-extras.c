@@ -55,6 +55,8 @@
 #include "mosaic.h"
 #include "gui.h"
 #include "gui-extras.h"
+#include "gui-documents.h"
+#include "gui-dialogs.h"
 #include "mo-www.h"
 #include "libhtmlw/HTML.h"
 #include <Xm/Xm.h>

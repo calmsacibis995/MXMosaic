@@ -1,0 +1,237 @@
+# Toplevel Makefile for NCSA Mosaic (macOS / Darwin).
+
+# You shouldn't need to touch any of the Makefiles in the various
+# subdirectories if you configure this Makefile correctly.
+
+# If you need to make serious changes to get Mosaic to compile on your
+# platform, send context diffs to mosaic-x@ncsa.uiuc.edu.
+
+# -------------------------- CUSTOMIZABLE OPTIONS ----------------------------
+
+#prereleaseflags = -DPRERELEASE
+prereleaseflags = -DPRERELEASE
+
+#RANLIB = /bin/true
+#### On non-SGI's, this should be ranlib.
+RANLIB = ranlib
+
+#### On macOS this should be clang (the system compiler).
+CC ?= clang
+
+#### Linker Flags
+ldflags =
+
+#### For a few files in the source, some compilers may need to be kicked
+#### in K&R mode.  E.g., on SGI's, -cckr does this.
+#### On most systems, no flag is needed.
+knrflag =
+
+#### Random system configuration flags.
+#### --> *** For Motif 1.2 ON ANY PLATFORM, do -DMOTIF1_2 *** <--
+#### "unix" is used throughout the sources to select POSIX headers.  macOS
+#### is a Unix, but clang does not define the bare "unix" macro by default.
+sysconfigflags = -DMOTIF1_2 -DAPPLE -Dunix
+
+#### System libraries.
+syslibs =
+
+#### Where to find the X11/Motif and image libraries.
+####
+#### Motif and most X11 libraries are normally installed with Homebrew,
+#### while XQuartz provides the X server and libXpm.  Both prefixes can be
+#### overridden on the command line, e.g.:
+####
+####   make darwin BREW_PREFIX=/usr/local MOTIF_PREFIX=/usr/local/opt/openmotif
+####
+BREW_PREFIX ?= $(shell brew --prefix 2>/dev/null)
+ifeq ($(BREW_PREFIX),)
+BREW_PREFIX = /opt/homebrew
+endif
+
+MOTIF_PREFIX ?= $(shell brew --prefix openmotif 2>/dev/null)
+ifeq ($(MOTIF_PREFIX),)
+MOTIF_PREFIX = $(BREW_PREFIX)
+endif
+
+X11_PREFIX ?= /opt/X11
+
+xinc = -I$(MOTIF_PREFIX)/include -I$(BREW_PREFIX)/include -I$(X11_PREFIX)/include
+
+#### The libraries built by Homebrew are preferred; XQuartz is searched last
+#### so that libXpm (which Homebrew does not currently package) is found.
+xlibs = -L$(MOTIF_PREFIX)/lib -L$(BREW_PREFIX)/lib -L$(X11_PREFIX)/lib \
+	-lXext -lXpm -lXm -lXmu -lXt -lX11 -lICE -lSM
+static_motif_xlibs = $(xlibs)
+static_xlibs = $(xlibs)
+
+#### DTM AND HDF SUPPORT; READ CAREFULLY
+#### If you want to compile with DTM and HDF support, you should leave
+#### the following lines uncommented and make sure you have a copy of
+#### HDF 3.3 (r1 or later) installed and ready.
+#dtmmachtype = sun
+#dtmdirs = libdtm libnet
+#dtmlibs = ../libnet/libnet.a ../libdtm/libdtm.a
+#dtmflags = -DHAVE_DTM -I.. -I../libnet
+#hdfdir = /hdf2/install/linux
+#hdflibs = $(hdfdir)/lib/libnetcdf.a $(hdfdir)/lib/libdf.a
+#hdfflags = -DHAVE_HDF -I$(hdfdir)/include
+
+#### PNG SUPPORT
+pnglibs = -lpng -lz -lm
+pngflags = -DHAVE_PNG
+
+#### JPEG SUPPORT
+jpeglibs = -ljpeg
+jpegflags = -DHAVE_JPEG
+
+#### KERBEROS SUPPORT
+#krb4dir   = /usr/athena
+#krb4libs  = $(krb4dir)/lib/libkrb.a $(krb4dir)/lib/libdes.a
+#krb4flags = -DKRB4 -I$(krb4dir)/include
+
+#krb5dir   = /krb5
+#krb5libs  = $(krb5dir)/lib/libkrb5.a $(krb5dir)/lib/libcrypto.a $(krb5dir)/util/et/libcom_err.a
+#krb5flags = -DKRB5 -I$(krb5dir)/include -I$(krb5dir)/include/krb5
+
+#Do not comment out.
+krbflags  = $(krb4flags) $(krb5flags)
+krblibs   = $(krb4libs) $(krb5libs)
+
+#### DIRECT WAIS SUPPORT
+#waisroot = /usr/local
+#waisflags = -DDIRECT_WAIS -I$(waisroot)/include
+#waislibdir = $(waisroot)/lib
+#waislibs = $(waislibdir)/libwais.a -lm
+
+#### Customization flags:
+customflags = -fcommon
+
+########
+########
+####      NOTE! If you get errors because of the following line, it means
+####      you are NOT using GNUs Make program. The following line is basically
+####      for the developers at NCSA to customize the build process without
+####      modifying the Makefiles, so you may comment it out without harm.
+########
+########
+-include local-defines/$(DEV_ARCH)
+
+# ---------------------- END OF CUSTOMIZABLE OPTIONS -------------------------
+
+# This source tree is K&R C.  Converting every function definition to an
+# ANSI prototype is a large, risky change; instead keep the compiler from
+# warning about the (intentional) old-style definitions.
+IS_CLANG := $(shell $(CC) --version 2>/dev/null | grep -qi clang && echo yes)
+ifeq ($(IS_CLANG),yes)
+NONPROTOFLAG = -Wno-deprecated-non-prototype
+else
+NONPROTOFLAG = -Wno-old-style-definition
+endif
+
+# Disable certain warnings as we don't care for them
+CWARNINGS = -Wall \
+	-Wno-parentheses \
+	-Wno-switch -Wno-switch-enum \
+	-Wno-char-subscripts \
+	-Wno-unused-result \
+	$(NONPROTOFLAG)
+
+# Pin the language dialect: the code predates C23, whose changed rules for
+# old-style declarations would otherwise break the build with modern GCC.
+CFLAGS = -g -std=gnu17 $(sysconfigflags) $(prereleaseflags) $(CWARNINGS) $(customflags)
+
+# Don't worry about these -- for development purposes only.
+PURIFY = purify
+QUANTIFY = quantify
+
+default: $(dtmdirs) libwww2 libXmx libhtmlw libnut src
+	@echo \*\*\* Welcome to NCSA Mosaic.
+purifyd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-purifyd
+	@echo \*\*\* Welcome to Purify'd NCSA Mosaic.
+quantifyd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-quantifyd
+	@echo \*\*\* Welcome to Quantify'd NCSA Mosaic.
+staticd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static
+	@echo \*\*\* Welcome to NCSA Mosaic linked static.
+static_motifd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static-motif
+	@echo \*\*\* Welcome to NCSA Mosaic linked static for motif.
+p_staticd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static-purifyd
+	@echo \*\*\* Welcome to Purify'd NCSA Mosaic linked static.
+p_static_motifd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static-motif-purifyd
+	@echo \*\*\* Welcome to Purify'd NCSA Mosaic linked static for motif.
+q_staticd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static-quantifyd
+	@echo \*\*\* Welcome to Quantify'd NCSA Mosaic linked static.
+q_static_motifd: $(dtmdirs) libwww2 libXmx libhtmlw libnut src-static-motif-quantifyd
+	@echo \*\*\* Welcome to Quantify'd NCSA Mosaic linked static for motif.
+
+libXmx::
+	@echo --- Building libXmx
+	cd libXmx; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(xinc)"
+
+libhtmlw::
+	@echo --- Building libhtmlw
+	cd libhtmlw; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(knrflag) $(xinc) -DMOTIF -DXMOSAIC"
+
+libwww2::
+	@echo --- Building libwww2
+	cd libwww2; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(knrflag) $(waisflags) $(krbflags) $(xinc)"
+
+libnut::
+	@echo --- Building libnut
+	cd libnut; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(knrflag)"
+
+src::
+	@echo --- Building src
+	cd src; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic"
+
+src-purifyd::
+	@echo --- Building Purify'd src
+	cd src; $(MAKE) PURIFY=$(PURIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-p"
+
+src-quantifyd::
+	@echo --- Building Quantify'd src
+	cd src; $(MAKE) PURIFY=$(QUANTIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-q"
+
+src-static::
+	@echo --- Building src-static
+	cd src; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic"
+
+src-static-motif::
+	@echo --- Building src-static-motif
+	cd src; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_motif_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic"
+
+src-static-purifyd::
+	@echo --- Building src-static-purifyd
+	cd src; $(MAKE) PURIFY=$(PURIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-p"
+
+src-static-motif-purifyd::
+	@echo --- Building src-static-motif-purifyd
+	cd src; $(MAKE) PURIFY=$(PURIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_motif_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-p"
+
+src-static-quantifyd::
+	@echo --- Building src-static-quantifyd
+	cd src; $(MAKE) PURIFY=$(QUANTIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-q"
+
+src-static-motif-quantifyd::
+	@echo --- Building src-static-motif-quantifyd
+	cd src; $(MAKE) PURIFY=$(QUANTIFY) CC=$(CC) RANLIB=$(RANLIB) LDFLAGS="$(ldflags)" CFLAGS="$(CFLAGS) $(xinc) $(jpegflags) $(dtmflags) $(hdfflags) $(pngflags) $(krbflags) -I.. -I../libXmx -I../libwww2" AUX_CFLAGS=$(knrflag) X_LIBS="$(static_motif_xlibs)" SYS_LIBS="$(sockslibs) $(syslibs)" DTM_LIBS="$(dtmlibs)" HDF_LIBS="$(hdflibs)" WAIS_LIBS="$(waislibs)" LIBWWW_DIR=../libwww2 JPEG_LIBS="$(jpeglibs)" PNG_LIBS="$(pnglibs)" KRB_LIBS="$(krblibs)" LIBNUT_DIR=../libnut MOSAIC="Mosaic-q"
+
+libnet::
+	@echo --- Building libnet
+	cd libnet; $(MAKE) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(dtmflags)"
+
+libdtm::
+	@echo --- Building libdtm
+	cd libdtm; $(MAKE) $(dtmmachtype) CC=$(CC) RANLIB=$(RANLIB) CFLAGS="$(CFLAGS) $(dtmflags)"
+
+clean:
+	cd libXmx; $(MAKE) $@
+	cd libhtmlw; $(MAKE) $@
+	cd libwww2; $(MAKE) $@
+	cd src; $(MAKE) MOSAIC="Mosaic" $@
+	cd libnet; $(MAKE) $@
+	cd libdtm; $(MAKE) $@
+	cd libnut; $(MAKE) $@
+
+wclean:
+	cd libhtmlw; $(MAKE) $@
+	cd src; $(MAKE) MOSAIC="Mosaic" $@

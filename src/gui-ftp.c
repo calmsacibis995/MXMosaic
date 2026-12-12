@@ -58,8 +58,13 @@
 #include "gui.h"
 #include "gui-ftp.h"
 #include "gui-popup.h"
+#include "gui-dialogs.h"
+#include "gui-documents.h"
+#include "mo-www.h"
 #include "libhtmlw/HTML.h"
+#include "libwww2/HTFTP.h"
 #include "libnut/system.h"
+#include <Xm/List.h>
 
 #define MAX_BUF_LEN 512  /* Length of all of the buffers used for dialog message output */
 
