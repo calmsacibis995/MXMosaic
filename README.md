@@ -1,13 +1,12 @@
-# NCSA Mosaic
+# MXMosaic
 
 ![NCSA Mosaic icon](debian/icons/mosaic_128x128.png)
 
 ![NCSA Mosaic browser](http://github.com/downloads/alandipert/ncsa-mosaic/github.png "GitHub viewed with NCSA Mosaic")
 
-NCSA Mosaic 2.7b9
+MXMosaic (Multimedia eXtended Mosaic) is a fork of NCSA Mosaic 2.7
 developed at the [National Center for Supercomputing Applications (NCSA)](https://www.ncsa.illinois.edu/)
-at the University of Illinois (1993–1997). This branch packages it for
-modern Debian/Ubuntu systems.
+at the University of Illinois (1993–1997). This fork improves upon the original Mosaic by fixing bugs, and improving compatibility with modern systems, while maintaining its existing functionality and user interface. Packages for modern Debian/Ubuntu systems are also available.
 
 Many thanks to [Sean MacLennan and Alan Wylie](https://web.archive.org/web/20120915154245/seanm.ca/mosaic/)
 for the original porting work, and to Marc Andreessen, Eric Bina and the
