@@ -68,12 +68,12 @@
 #include <netdb.h>
 #include <sys/time.h>
 #include <sys/ioctl.h>
-#ifdef SCREWY_BLOCKING
-#include <sys/fcntl.h>
+#if defined(SCREWY_BLOCKING) || defined(__CYGWIN__)
+#include <fcntl.h>
 #endif
 
 /*For memset*/
-#include <memory.h>
+#include <string.h>
 
 #ifdef MOTOROLA
 #include <sys/filio.h>

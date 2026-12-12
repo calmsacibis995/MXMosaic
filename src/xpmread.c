@@ -87,7 +87,7 @@
 #include "xpm.h"
 
 /*for memset*/
-#include <memory.h>
+#include <string.h>
 
 extern Display *dsp;
 

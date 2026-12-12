@@ -56,7 +56,7 @@
 #include "grpan-www.h"
 
 /*for memcpy*/
-#include <memory.h>
+#include <string.h>
 
 #ifndef DISABLE_TRACE
 extern int srcTrace;

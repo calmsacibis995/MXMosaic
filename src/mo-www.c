@@ -61,7 +61,7 @@
 #include <stdio.h>
 
 /*for memcpy*/
-#include <memory.h>
+#include <string.h>
 
 extern mo_window *current_win;
 extern Pixmap *IconPixSmall;

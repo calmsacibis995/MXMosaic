@@ -6,6 +6,10 @@
 ## Scott Powers
 ##
 
+# Ensure a POSIX shell is used (avoids Windows SHELL paths with spaces, e.g. on Cygwin).
+SHELL := /bin/sh
+export SHELL
+
 all: dev_$(DEV_ARCH)
 
 list: dev_
@@ -23,6 +27,8 @@ dev_::
 	@echo "  linux-static -- x86 running Linux 1.2.13 ALL STATIC"
 	@echo "  linux-static-motif -- x86 running Linux 1.2.13 STATIC MOTIF"
 	@echo "  unicos -- Cray PVP running UNICOS (tested with 10.0 and MOTIF)"
+	@echo "  cygwin -- x86/x86_64 running Cygwin (Windows, X11/Motif)"
+	@echo "  cygwin-static-motif -- Cygwin with static Motif"
 	@echo " "
 	@echo "To make a Purify or Quantify version of Mosaic, put a 'p_' or"
 	@echo "  'q_' in front of the platform."
@@ -43,83 +49,99 @@ rm_and_touch:
 
 dev_freebsd: rm_and_touch freebsd
 freebsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd DEV_ARCH=freebsd
 p_freebsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd purifyd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd purifyd DEV_ARCH=freebsd
 q_freebsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd quantifyd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd quantifyd DEV_ARCH=freebsd
 
 dev_freebsd_static: rm_and_touch freebsd_static
 freebsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd staticd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd staticd DEV_ARCH=freebsd
 p_freebsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd p_staticd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd p_staticd DEV_ARCH=freebsd
 q_freebsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd q_staticd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd q_staticd DEV_ARCH=freebsd
 
 dev_freebsd_static_motif: rm_and_touch freebsd_static_motif
 freebsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd static_motifd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd static_motifd DEV_ARCH=freebsd
 p_freebsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd p_static_motifd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd p_static_motifd DEV_ARCH=freebsd
 q_freebsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.freebsd q_static_motifd DEV_ARCH=freebsd
+	"$(MAKE)" -f makefiles/Makefile.freebsd q_static_motifd DEV_ARCH=freebsd
 
 dev_netbsd: rm_and_touch netbsd
 netbsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd DEV_ARCH=netbsd
 p_netbsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd purifyd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd purifyd DEV_ARCH=netbsd
 q_netbsd: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd quantifyd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd quantifyd DEV_ARCH=netbsd
 
 dev_netbsd_static: rm_and_touch netbsd_static
 netbsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd staticd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd staticd DEV_ARCH=netbsd
 p_netbsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd p_staticd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd p_staticd DEV_ARCH=netbsd
 q_netbsd_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd q_staticd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd q_staticd DEV_ARCH=netbsd
 
 dev_netbsd_static_motif: rm_and_touch netbsd_static_motif
 netbsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd static_motifd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd static_motifd DEV_ARCH=netbsd
 p_netbsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd p_static_motifd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd p_static_motifd DEV_ARCH=netbsd
 q_netbsd_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.netbsd q_static_motifd DEV_ARCH=netbsd
+	"$(MAKE)" -f makefiles/Makefile.netbsd q_static_motifd DEV_ARCH=netbsd
 
 dev_linux: rm_and_touch linux
 linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux DEV_ARCH=linux
 p_linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux purifyd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux purifyd DEV_ARCH=linux
 q_linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux quantifyd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux quantifyd DEV_ARCH=linux
 
 dev_linux_static: rm_and_touch linux_static
 linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux staticd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux staticd DEV_ARCH=linux
 p_linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux p_staticd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux p_staticd DEV_ARCH=linux
 q_linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux q_staticd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux q_staticd DEV_ARCH=linux
 
 dev_linux_static_motif: rm_and_touch linux_static_motif
 linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux static_motifd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux static_motifd DEV_ARCH=linux
 p_linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux p_static_motifd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux p_static_motifd DEV_ARCH=linux
 q_linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux q_static_motifd DEV_ARCH=linux
+	"$(MAKE)" -f makefiles/Makefile.linux q_static_motifd DEV_ARCH=linux
 
 dev_unicos: rm_and_touch unicos
 unicos: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.unicos static_motifd DEV_ARCH=unicos
+	"$(MAKE)" -f makefiles/Makefile.unicos static_motifd DEV_ARCH=unicos
 p_unicos: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.unicos p_static_motifd DEV_ARCH=unicos
+	"$(MAKE)" -f makefiles/Makefile.unicos p_static_motifd DEV_ARCH=unicos
 q_unicos: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.unicos q_static_motifd DEV_ARCH=unicos
+	"$(MAKE)" -f makefiles/Makefile.unicos q_static_motifd DEV_ARCH=unicos
+
+dev_cygwin: rm_and_touch cygwin
+cygwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin DEV_ARCH=cygwin
+p_cygwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin purifyd DEV_ARCH=cygwin
+q_cygwin: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin quantifyd DEV_ARCH=cygwin
+
+dev_cygwin_static_motif: rm_and_touch cygwin_static_motif
+cygwin_static_motif: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin static_motifd DEV_ARCH=cygwin
+p_cygwin_static_motif: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin p_static_motifd DEV_ARCH=cygwin
+q_cygwin_static_motif: rm_and_touch
+	"$(MAKE)" -f makefiles/Makefile.cygwin q_static_motifd DEV_ARCH=cygwin
 
 clean:
 	cd libXmx; $(MAKE) clean
@@ -130,3 +152,4 @@ clean:
 	cd libwww2; $(MAKE) clean
 	cd src; $(MAKE) clean MOSAIC="Mosaic"
 	@echo "Done cleaning..."
+

@@ -60,7 +60,7 @@
 #include "libhtmlw/HTML.h"
 
 /*for memset*/
-#include <memory.h>
+#include <string.h>
 
 #ifndef S_IRUSR
 #define S_IRUSR 400

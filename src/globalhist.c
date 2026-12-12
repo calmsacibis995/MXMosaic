@@ -60,7 +60,7 @@
 #include "../libnut/system.h"
 
 /*for memset*/
-#include <memory.h>
+#include <string.h>
 
 extern char *cached_url;
 
