@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK Copyright (C)2009 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -211,6 +213,14 @@ char **imagedelay_sites = NULL;
 char **imagekill_sites = NULL;
 Boolean currently_delaying_images = 0;
 
+/* for progressive rendering */
+
+Boolean progressive_rendering = 0;
+
+/* for improved renderer */
+
+Boolean classic_renderer = 0;
+
 /*******************************/
 
 /* Because Sun cripples the keysym.h file. */
@@ -267,8 +277,8 @@ int userSpecifiedGeometry = 0;
 Dimension userWidth, userHeight;
 Position userX, userY;
 
-// SAM char *MakeFilename();
-// SAM long GetCardCount(char *fname);
+char *MakeFilename();
+long GetCardCount(char *fname);
 
 /* ------------------------------ variables ------------------------------- */
 
@@ -307,7 +317,13 @@ extern int sendAgent;
 extern int sendReferer;
 extern int imageViewInternal;
 
-//SAM extern int do_comment;
+/* Mosaic-CK */
+/*extern*/
+int progressiveRendering;
+/*extern*/
+int classicRenderer;
+
+extern int do_comment;
 
 /* --------------BalloonHelpStuff---------------------------------------- */
 
@@ -950,10 +966,15 @@ mo_status mo_set_current_cached_win (mo_window *win)
 static connect_interrupt = 0;
 extern int sleep_interrupt;
 
-XmxCallback (icon_pressed_cb)
-{
+/* I split this off for a reason; read on. -- Cameron */
+static void sucka_press_my_globe_i_post_his_event() {
   sleep_interrupt = connect_interrupt = 1;
   if (cci_event) MoCCISendEventOutput(MOSAIC_GLOBE);
+}
+
+XmxCallback (icon_pressed_cb)
+{
+	sucka_press_my_globe_i_post_his_event();
 }
 
 
@@ -1459,6 +1480,7 @@ void UpdateButtons (Widget w)
       XButtonEvent *bevent = &(event.xbutton);
       if (bevent->window == XtWindow (current_win->logo))
         {
+	  sucka_press_my_globe_i_post_his_event();
           XtDispatchEvent(&event);
         }
       /* else just throw it away... users shouldn't be pressing buttons
@@ -1641,6 +1663,41 @@ void mo_presentation_mode(mo_window *win) {
 	}
 }
 
+#if defined(Button4) && defined(Button5)
+static XmxEventHandler (mo_view_button_handler)
+{
+  Widget sb;
+  String params[1];
+
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  if (!win || !event || !win->scrolled_win) return;
+
+  params[0] = "0";
+
+  if (event->xbutton.button == Button4) {
+    XtVaGetValues (win->scrolled_win, XmNverticalScrollBar, 
+                   (long)(&sb), NULL);
+    if (sb && XtIsManaged (sb)){
+        XtCallActionProc (sb, "IncrementUpOrLeft", event, params, 1);
+
+#ifdef SCROLL_FASTER
+        /* Linux in particular seems to scroll too slow. */
+        XtCallActionProc (sb, "IncrementUpOrLeft", event, params, 1);
+#endif
+    }
+  }
+  if (event->xbutton.button == Button5) {
+    XtVaGetValues (win->scrolled_win, XmNverticalScrollBar, 
+                   (long)(&sb), NULL);
+    if (sb && XtIsManaged (sb)) {
+        XtCallActionProc (sb, "IncrementDownOrRight", event, params, 1);
+#ifdef SCROLL_FASTER
+        XtCallActionProc (sb, "IncrementDownOrRight", event, params, 1);
+#endif
+    }
+  }
+}
+#endif
 
 /****************************************************************************
  * name:    mo_view_keypress_handler (PRIVATE)
@@ -1677,7 +1734,7 @@ static XmxEventHandler (mo_view_keypress_handler)
      the above function return 0 as the _key, this fixes it -- TPR */
   if(!_key)
     _key = XKeycodeToKeysym(XtDisplay(win->view), event->xkey.keycode, 0);
-  
+
   /* Insert trailing Nil. */
   _buffer[_count] = '\0';
 
@@ -2908,6 +2965,11 @@ static mo_status mo_fill_window (mo_window *win)
   XtVaGetValues(win->scrolled_win, WbNview, (long)(&win->view), NULL);
   XmxAddEventHandler
     (win->view, KeyPressMask, mo_view_keypress_handler, 0);
+#if defined(Button4) && defined(Button5)
+  /* scroll wheel */
+  XmxAddEventHandler(win->view, ButtonPress, mo_view_button_handler, 0);
+#endif
+
  /* now that the htmlWidget is created we can do this  */
   mo_make_popup(win->view);
 
@@ -3293,6 +3355,17 @@ void mo_sync_windows(mo_window *win, mo_window *parent)
     tableSupportEnabled = win->table_support = parent->table_support;
     XmxRSetToggleState (win->menubar, mo_table_support,
                         win->table_support ? XmxSet : XmxNotSet);
+
+/* Mosaic-CK */
+    progressiveRendering = win->progressive_rendering =
+	parent->progressive_rendering;
+    XmxRSetToggleState (win->menubar, mo_progressive_rendering,
+			(win->progressive_rendering ? XmxSet : XmxNotSet));
+	/* WbNdelayImageLoads set below */
+    classicRenderer = win->classic_renderer =
+	parent->classic_renderer;
+    XmxRSetToggleState (win->menubar, mo_classic_renderer_inverse,
+			(win->classic_renderer ? XmxSet : XmxNotSet));
     
     win->body_color = parent->body_color;
     XtVaSetValues(win->scrolled_win,
@@ -3340,6 +3413,18 @@ static mo_window *mo_open_window_internal (Widget base, mo_window *parent)
   mo_window *win;
   Widget dialog_pixmap;
   int i;
+
+/* hook here for startup */
+#if(0)
+  char *mos_dir;
+  int rv;
+	rv = get_mosaic_home(&mos_dir);
+	if (rv != SYS_SUCCESS) {
+		fprintf(stderr, "fark: %i\n", rv);
+	} else {
+		fprintf(stderr, "mos dir: %s\n", mos_dir);
+	}
+#endif
 
   win = (mo_window *)malloc (sizeof (mo_window));
   win->id = XmxMakeNewUniqid ();
@@ -3475,6 +3560,14 @@ static mo_window *mo_open_window_internal (Widget base, mo_window *parent)
   XmxRSetToggleState (win->menubar, mo_image_view_internal,
                       (win->image_view_internal ? XmxSet : XmxNotSet));
 
+  classicRenderer = win->classic_renderer = get_pref_boolean(eBETTER_RENDERER);
+  XmxRSetToggleState (win->menubar, mo_classic_renderer_inverse,
+			(win->classic_renderer ? XmxSet : XmxNotSet));
+  progressiveRendering = win->progressive_rendering =
+	get_pref_boolean(ePROGRESSIVE_RENDERING);
+  XmxRSetToggleState (win->menubar, mo_progressive_rendering,
+			(win->progressive_rendering ? XmxSet : XmxNotSet));
+
   /* take care of session history for rbm */
 
   if(get_pref_boolean(eSESSION_HISTORY_ON_RBM))
@@ -3559,7 +3652,7 @@ static mo_window *mo_make_window (Widget parent, mo_window *parentw)
   Atom WM_DELETE_WINDOW;
   char buf[80];
 
-  sprintf(pre_title,"NCSA X Mosaic %s",MO_VERSION_STRING);
+  sprintf(pre_title,"Floodgap X Mosaic-CK %s",MO_VERSION_STRING);
   sprintf(buf,"%s: ",pre_title);
   XmxSetArg (XmNtitle, (long)buf);
   XmxSetArg (XmNiconName, (long)"Mosaic");
@@ -3809,7 +3902,8 @@ static XmxCallback (fire_er_up)
   if ((home_opt = getenv ("WWW_HOME")) != NULL)
     home_document = home_opt;
 
-#ifdef SAM
+/* sigh -- ck */
+#undef PRERELEASE
 #ifdef PRERELEASE
   /*
    * If this is a pre-release, go to the help-on-version doc for three
@@ -3836,9 +3930,6 @@ static XmxCallback (fire_er_up)
   else {
 	init_document=strdup(home_document);
   }
-#endif
-#else
-	init_document=strdup(home_document);
 #endif
 
   if (fname) {
@@ -3888,13 +3979,11 @@ static XmxCallback (fire_er_up)
   win = mo_open_window 
     (toplevel, startup_document ? startup_document : init_document, NULL);
 
-#if 0
   /* Check the Comment Card */
 #ifdef PRERELEASE
   do_comment=0; /* Don't actually display the cc if we aren't in final release */
 #endif
   CommentCard(win);
-#endif
 
   XtVaGetValues(win->scrolled_win,
 		WbNbodyColors,
@@ -3969,6 +4058,7 @@ static int mo_error_handler (Display *dsp, XErrorEvent *event)
     return 0;
   else 
     {
+{char ans[10]; printf("Press RETURN\n"); gets(ans);}
       /* All other errors are 'fatal'. */
       XGetErrorText (dsp, event->error_code, buf, 128);
       fprintf (stderr, "X Error: %s\n", buf);
@@ -3991,7 +4081,7 @@ static int mo_error_handler (Display *dsp, XErrorEvent *event)
  * remarks: 
  *   
  ****************************************************************************/
-#define IMAGESELECT_FILENAME ".mosaic/imageselect-sites" // SAM
+#define IMAGESELECT_FILENAME "mosaic-imageselect-sites"
 
 void setup_imagekill(void) {
 
@@ -4003,7 +4093,7 @@ void setup_imagekill(void) {
     char buf[512];
 
 
-    if (get_home(&home)!=0 || !home) {
+    if (get_mosaic_home(&home)!=0 || !home) {
 		fprintf(stderr,"home: Could not get your home directory.\n");
 		return;
 	}
@@ -4022,7 +4112,7 @@ void setup_imagekill(void) {
     if(!(fp=fopen(imageselect_file_pathname, "r"))) {
 
         fprintf(stderr,
-                "Error: Can't open .mosaic-imageselect-sites file for reading\n");
+                "Error: Can't open mosaic-imageselect-sites file for reading\n");
         return;
     }
 
@@ -4514,6 +4604,7 @@ splash_goto:
     use_default_extension_map = get_pref_boolean(eUSE_DEFAULT_EXTENSION_MAP);
     global_extension_map = get_pref_string(eGLOBAL_EXTENSION_MAP);
 
+/* These we leave in $HOME. They might be used by other things. -- Cameron */
     if (get_pref_string(ePERSONAL_EXTENSION_MAP))
     {
         char *home = getenv ("HOME");
@@ -4672,6 +4763,7 @@ splash_goto:
     mo_init_hotmenu();
 
   /* Write pid into "~/.mosaicpid". */
+/* Cameron sez: this one we'll let stay in $HOME. */
   {
     char *home = getenv ("HOME"), *fnam;
     FILE *fp;
@@ -4680,7 +4772,7 @@ splash_goto:
             home = "/tmp";
     
         fnam = (char *)malloc (strlen (home) + 32);
-        sprintf (fnam, "%s/.mosaic/mosaicpid", home); // SAM
+        sprintf (fnam, "%s/.mosaicpid", home);
     
         fp = fopen (fnam, "w");
         if (fp)

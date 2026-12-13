@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C)2009-10 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -301,6 +303,10 @@ typedef struct
 
     Boolean newsUseShortNewsrc;
 
+  /* newest in 2.7ck8 TOP THAT Y'ALL ... nvm */
+    Boolean progressiveRendering;
+    Boolean classicRenderer;
+
 } AppData, *AppDataPtr;
 
 
@@ -326,10 +332,13 @@ int get_pref_int(long pref_id);
 Boolean get_pref_boolean(long pref_id);
 float get_pref_float(long pref_id);
 
-void set_pref_boolean(long pref_id, int value);
+void set_pref_boolean(long pref_id, Boolean value);
 void set_pref(long pref_id, void *incoming);
+void set_pref_solid(long pref_id, void *incoming, int iincoming, Boolean bincoming);
 
 void mo_preferences_dialog(mo_window *win);
+
+FILE *rfopen(char *path, char *mode); /* for Mosaic-CK */
 
 
 #endif
@@ -340,7 +349,7 @@ void mo_preferences_dialog(mo_window *win);
   1) Figure out what you want to call it. (duh)
 
   2) Add it to the structure in xresources.h. (This will eventually go
-     away, but do it for now.
+     away, but do it for now.)
 
   2) Figure out where you want it to go in the above structures. For
      example, any preference which would normally be added as an xresource
@@ -358,7 +367,7 @@ void mo_preferences_dialog(mo_window *win);
      write_preferences_file() so that your preference will be added to the
      new prefs file.
 
-  6) Add a news case to get_pref().
+  6) Add a new case to get_pref().
 
   7) Add a new case to set_pref().
 

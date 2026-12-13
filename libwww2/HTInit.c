@@ -489,27 +489,27 @@ PUBLIC void HTFileInit NOARGS
 
 #define MAX_STRING_LEN 256
 
-/*static int getline(char *s, int n, FILE *f) */
-/*{*/
-/*register int i=0;*/
+static int mgetline(char *s, int n, FILE *f) 
+{
+  register int i=0;
+  
+  while(1) 
+    {
+      s[i] = (char)fgetc(f);
+      
+      if(s[i] == CR)
+        s[i] = fgetc(f);
+    
+      if((s[i] == EOF) || (s[i] == LF) || (i == (n-1)))
+        {
+          s[i] = '\0';
+          return (feof(f) ? 1 : 0);
+        }
+      ++i;
+    }
 
-/*while(1) */
-/*{*/
-/*s[i] = (char)fgetc(f);*/
-
-/*if(s[i] == CR)*/
-/*s[i] = fgetc(f);*/
-
-/*if((s[i] == EOF) || (s[i] == LF) || (i == (n-1)))*/
-/*{*/
-/*s[i] = '\0';*/
-/*return (feof(f) ? 1 : 0);*/
-/*}*/
-/*++i;*/
-/*}*/
-
-/**//* NOTREACHED */
-/*}*/
+  /* NOTREACHED */
+}
 
 static void getword(char *word, char *line, char stop, char stop2) 
 {
@@ -553,7 +553,7 @@ int HTLoadExtensionsConfigFile (char *fn)
       return -1;
     }
 
-  while(!(getline(l,MAX_STRING_LEN,f))) 
+  while(!(mgetline(l,MAX_STRING_LEN,f))) 
     {
       /* always get rid of leading white space for "line" -- SWP */
       for (ptr=l; *ptr && isspace(*ptr); ptr++);

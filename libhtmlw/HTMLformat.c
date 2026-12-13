@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C)2009, 2010 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -54,8 +56,10 @@
 #include "../config.h"
 #ifndef VMS
 #include <sys/time.h>
-struct timeval Tv;
-struct timezone Tz;
+#ifndef DISABLE_TRACE
+struct timeval __Tv;
+struct timezone __Tz;
+#endif
 #else
 #include <time.h>
 #endif
@@ -119,6 +123,13 @@ extern void TableRefresh();
 
 /* for selective image loading */
 extern Boolean currently_delaying_images;
+
+/* for progressive rendering */
+extern Boolean progressive_rendering;
+extern int prog_widget_disable;
+
+/* for classic renderer */
+extern Boolean classic_renderer;
 
 /*******************************/
 
@@ -187,7 +198,10 @@ static int Subscript;
 static XFontStruct *nonScriptFont;
 static int InDocHead;
 static int InUnderlined;
-static int Centered; // SAM
+
+/* ck */
+static int InScript;
+static int InStyleSheet;
 
 /*
  * Turned out we were taking WAY too much time mallocing and freeing
@@ -206,12 +220,12 @@ static int CompWordLen = 0;
  * Create a formatted element
  */
 struct ele_rec *
-CreateElement(hw, type, fp, x, y, edata, w, h, bw)
+CreateElement(hw, type, fp, x, y, edata, w, h, a, bw)
 	HTMLWidget hw;
 	int type;
 	XFontStruct *fp;
 	int x, y;
-	char *edata, *w, *h;
+	char *edata, *w, *h, *a;
 	int bw;
 {
 	struct ele_rec *eptr;
@@ -241,12 +255,21 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 	eptr->table_data = NULL;
 	eptr->font = fp;
 	eptr->alignment = ALIGN_BOTTOM;
+	eptr->h_alignment = (classic_renderer) ? ALIGN_LEFT :
+		(hw->html.para_h_alignment != ALIGN_HORIZ_ANY) ?
+			hw->html.para_h_alignment :
+		(hw->html.center_tag_depth) ? ALIGN_CENTER : ALIGN_LEFT;
+#ifdef LAYOUT_DEBUG
+	fprintf(stderr, "new element alignment: %i\n", eptr->h_alignment);
+#endif
 	eptr->selected = False;
 	eptr->internal = Internal;
 	eptr->strikeout = Strikeout;
 	eptr->bwidth = bw;
 	eptr->x = x;
 	eptr->y = y;
+	eptr->x_offset = 0;
+	eptr->bad_mojo = False;
 	eptr->y_offset = 0;
 	eptr->width = 0;
 	eptr->line_number = LineNumber;
@@ -257,8 +280,6 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 	eptr->dashed_underline = DashedUnderlines;
 	eptr->indent_level = IndentLevel;
 
-	if(Centered && type != E_TABLE) eptr->alignment = ALIGN_CENTER;
-
 	switch(type)
 	{
 		case E_TEXT:
@@ -267,8 +288,6 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 			 */
 			ElementId++;
 			eptr->ele_id = ElementId;
-
-			eptr->y_offset = 0;
 
 			eptr->edata_len = strlen(edata) + 1;
 			eptr->edata = (char *)malloc(eptr->edata_len);
@@ -527,6 +546,14 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 			ElementId++;
 			eptr->ele_id = ElementId;
 
+			/* See if align == right ... Cameron */
+			if (!classic_renderer) {
+				if(a != NULL &&
+					(my_strcasecmp(a, "RIGHT") == 0)) {
+					eptr->h_alignment = ALIGN_RIGHT;
+				}
+			}
+
 			/*
 			 * Images can't be underlined!
 			 */
@@ -588,10 +615,11 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 
 				/*
 				 * See if this is a special internal image
+				 * Null-length src is treated as "internal"
 				 */
-				if ((edata != NULL)&&
+				if ((edata != NULL)&& (strlen(edata) == 0 ||
 					(strncmp(edata, INTERNAL_IMAGE,
-					strlen(INTERNAL_IMAGE)) == 0))
+					strlen(INTERNAL_IMAGE)) == 0)))
 				{
 					internal = 1;
 				}
@@ -604,7 +632,8 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
 				 * if we delay image fetching
 				 * internal images are not delayed.
 				 */
-				if (((hw->html.delay_images == True) &&
+				if (((hw->html.delay_images == True
+					|| progressive_rendering) &&
 					(!internal)) ||
                     currently_delaying_images == 1 )
 				{
@@ -826,13 +855,13 @@ CreateElement(hw, type, fp, x, y, edata, w, h, bw)
  * list position if possible, otherwise allocate a new list position.
  */
 void
-SetElement(hw, type, fp, x, y, edata, w, h, bw)
+SetElement(hw, type, fp, x, y, edata, w, h, a, bw)
 	HTMLWidget hw;
 	int type;
 	XFontStruct *fp;
 	int x, y;
 	char *edata;
-	char *w, *h;
+	char *w, *h, *a;
 	int bw;
 {
 	struct ele_rec *eptr;
@@ -856,7 +885,7 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 	if ((hw->html.formatted_elements == NULL)||
 		((Current != NULL)&&(Current->next == NULL)))
 	{
-		eptr = CreateElement(hw, type, fp, x, y, edata, w, h, bw);
+		eptr = CreateElement(hw, type, fp, x, y, edata, w, h, a, bw);
 		Current = AddEle(&(hw->html.formatted_elements), Current, eptr);
 		return;
 	}
@@ -889,12 +918,23 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 	eptr->table_data = NULL;
 	eptr->font = fp;
 	eptr->alignment = ALIGN_BOTTOM;
+	eptr->h_alignment = (classic_renderer) ? ALIGN_LEFT :
+		(hw->html.para_h_alignment != ALIGN_HORIZ_ANY) ?
+			hw->html.para_h_alignment :
+		(hw->html.center_tag_depth) ? ALIGN_CENTER : ALIGN_LEFT;
+#ifdef LAYOUT_DEBUG
+	fprintf(stderr, "formatted element alignment: %i (%i)\n",
+		eptr->h_alignment,
+		hw->html.center_tag_depth);
+#endif
 	eptr->selected = False;
 	eptr->internal = Internal;
 	eptr->strikeout = Strikeout;
 	eptr->bwidth = bw;
 	eptr->x = x;
 	eptr->y = y;
+	eptr->x_offset = 0;
+	/* eptr->bad_mojo = False; NO! DON'T DO THIS! */
 	eptr->y_offset = 0;
 	eptr->width = 0;
 	eptr->line_number = LineNumber;
@@ -905,10 +945,6 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 	eptr->dashed_underline = DashedUnderlines;
 	eptr->indent_level = IndentLevel;
 
-	// SAM
-	if(Centered && type != E_TABLE) eptr->alignment = ALIGN_CENTER;
-	// SAM
-
 	switch(type)
 	{
 		case E_TEXT:
@@ -917,8 +953,6 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 			 */
 			ElementId++;
 			eptr->ele_id = ElementId;
-
-			eptr->y_offset = 0;
 
 			len = strlen(edata) + 1;
 			if (len > eptr->edata_len)
@@ -1246,6 +1280,14 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 			ElementId++;
 			eptr->ele_id = ElementId;
 
+			/* See if align == right ... Cameron */
+			if (!classic_renderer) {
+				if(a != NULL &&
+					(my_strcasecmp(a, "RIGHT") == 0)) {
+					eptr->h_alignment = ALIGN_RIGHT;
+				}
+			}
+
 			/*
 			 * Images can't be underlined!
 			 */
@@ -1347,7 +1389,8 @@ SetElement(hw, type, fp, x, y, edata, w, h, bw)
 				 * if we delay image fetching
 				 * internal images are not delayed.
 				 */
-				if (((hw->html.delay_images == True) &&
+				if (((hw->html.delay_images == True
+					|| progressive_rendering) &&
 					(!internal)) ||
                     currently_delaying_images == 1 )
 				{
@@ -1620,35 +1663,6 @@ LinefeedPlace(hw, x, y)
 	HTMLWidget hw;
 	int *x, *y;
 {
-	// SAM
-#if 0
-	if(Centered) {
-		struct ele_rec *eptr;
-		int width;
-
-		printf("LineFeedPlace\n");
-		for(eptr = Current; eptr; eptr = eptr->next) {
-			printf("type %d x %d y %d width %d bwidth %d alignment %d start %d end %d\n",
-				   eptr->type, eptr->x, eptr->y, eptr->width, eptr->bwidth,
-				   eptr->alignment,
-				   eptr->start_pos, eptr->end_pos);
-			printf("\t'%.40s'\n", eptr->edata);
-
-			// SAM Simple and wrong
-			if(eptr->width) {
-				// SAM How to get canvas width?
-				if(eptr->width >= 640)
-					printf("TOO WIDE\n");
-				else {
-					int offset = (640 - eptr->width) / 2;
-					eptr->x += offset;
-				}
-			}
-		}
-	}
-#endif
-	// SAM
-
 	/*
 	 * At the end of every line check if we have a new MaxWidth
 	 */
@@ -1657,7 +1671,7 @@ LinefeedPlace(hw, x, y)
 		MaxWidth = *x + hw->html.margin_width;
 	}
 
-	SetElement(hw, E_LINEFEED, currentFont, *x, *y, (char *)NULL,NULL,NULL,IMAGE_DEFAULT_BORDER);
+	SetElement(hw, E_LINEFEED, currentFont, *x, *y, (char *)NULL,NULL,NULL,NULL,IMAGE_DEFAULT_BORDER);
 }
 
 
@@ -1969,7 +1983,7 @@ BulletPlace(hw, x, y)
 
 	NeedSpace = 0;
 	width = hw->html.font->max_bounds.width;
-	SetElement(hw, E_BULLET, hw->html.font, *x, *y, (char *)NULL, NULL, NULL,IMAGE_DEFAULT_BORDER);
+	SetElement(hw, E_BULLET, hw->html.font, *x, *y, (char *)NULL, NULL, NULL,NULL,IMAGE_DEFAULT_BORDER);
 	LineHeight = l_height;
 /*
  * This should reall be here, but it is a hack for headers on list
@@ -1991,7 +2005,7 @@ HRulePlace(hw, x, y, width)
 {
 	NeedSpace = 0;
 	*x = hw->html.margin_width;
-	SetElement(hw, E_HRULE, currentFont, *x, *y, (char *)NULL, NULL, NULL, IMAGE_DEFAULT_BORDER);
+	SetElement(hw, E_HRULE, currentFont, *x, *y, (char *)NULL, NULL, NULL, NULL, IMAGE_DEFAULT_BORDER);
 	*x = *x + width - (2 * hw->html.margin_width);
 	NeedSpace = 1;
 	PF_LF_State = 0;
@@ -2028,7 +2042,7 @@ ListNumberPlace(hw, x, y, val)
 	buf[width] = ' ';
 	buf[width + 1] = '\0';
 
-	SetElement(hw, E_TEXT, currentFont, my_x, *y, buf, NULL, NULL, IMAGE_DEFAULT_BORDER);
+	SetElement(hw, E_TEXT, currentFont, my_x, *y, buf, NULL, NULL, NULL, IMAGE_DEFAULT_BORDER);
 	AdjustBaseLine();
 	CharsInLine = CharsInLine + strlen(buf);
 
@@ -2204,7 +2218,9 @@ PreformatPlace(hw, mptr, x, y, width)
 				if ((line != NULL)&&(line[0] != '\0'))
 				{
 					SetElement(hw, E_TEXT, currentFont,
-							line_x, *y, line, NULL, NULL, IMAGE_DEFAULT_BORDER);
+							line_x, *y, line,
+							NULL, NULL, NULL,
+							IMAGE_DEFAULT_BORDER);
 					/*
 					 * Save width here to avoid an 
 					 * XTextExtents call later.
@@ -2268,7 +2284,8 @@ PreformatPlace(hw, mptr, x, y, width)
 	if ((line != NULL)&&(line[0] != '\0'))
 	{
 		SetElement(hw, E_TEXT, currentFont,
-				line_x, *y, line, NULL, NULL, IMAGE_DEFAULT_BORDER);
+				line_x, *y, line, NULL, NULL, NULL,
+				IMAGE_DEFAULT_BORDER);
 		/*
 		 * Save width here to avoid an 
 		 * XTextExtents call later.
@@ -2284,6 +2301,7 @@ PreformatPlace(hw, mptr, x, y, width)
 
 /*
  * Format and place a piece of text. Add an element record for it.
+ * This is where we will do text alignment. -- Cameron
  */
 void
 FormatPlace(hw, mptr, x, y, width)
@@ -2353,7 +2371,7 @@ FormatPlace(hw, mptr, x, y, width)
 			 * nobreak is a horrible hack that specifies special
 			 * conditions where line breaks are just not allowed
 			 */
-			nobreak = 0;
+			nobreak = 0; /* NOBR should go here probably */
 
 			tchar = *end;
 			*end = '\0';
@@ -2496,7 +2514,9 @@ FormatPlace(hw, mptr, x, y, width)
 				if ((line != NULL)&&(line[0] != '\0'))
 				{
 					SetElement(hw, E_TEXT, currentFont,
-							line_x, *y, line, NULL, NULL, IMAGE_DEFAULT_BORDER);
+							line_x, *y, line,
+							NULL, NULL, NULL,
+							IMAGE_DEFAULT_BORDER);
 					/*
 					 * Save width here to avoid an 
 					 * XTextExtents call later.
@@ -2649,7 +2669,9 @@ FormatPlace(hw, mptr, x, y, width)
 				if ((line != NULL)&&(line[0] != '\0'))
 				{
 					SetElement(hw, E_TEXT, currentFont,
-							line_x, *y, line, NULL, NULL, IMAGE_DEFAULT_BORDER);
+							line_x, *y, line,
+							NULL, NULL, NULL,
+							 IMAGE_DEFAULT_BORDER);
 					/*
 					 * Save width here to avoid an 
 					 * XTextExtents call later.
@@ -2677,7 +2699,8 @@ FormatPlace(hw, mptr, x, y, width)
 	if ((line != NULL)&&(line[0] != '\0'))
 	{
 		SetElement(hw, E_TEXT, currentFont,
-				line_x, *y, line, NULL, NULL, IMAGE_DEFAULT_BORDER);
+				line_x, *y, line, NULL, NULL, NULL,
+				IMAGE_DEFAULT_BORDER);
 		/*
 		 * Save width here to avoid an 
 		 * XTextExtents call later.
@@ -2706,16 +2729,17 @@ int extra;
 
 	if ((*mptr)->is_end) {
 		/* end of table */
-		return;
+		return 0;
 		}
 
 	extra = 10;
 
 	LineFeed(hw, x, y); 
-	SetElement(hw, E_TABLE, currentFont, *x, *y, (char *) mptr, NULL, NULL, IMAGE_DEFAULT_BORDER); 
+	SetElement(hw, E_TABLE, currentFont, *x, *y, (char *) mptr,
+		NULL, NULL, NULL, IMAGE_DEFAULT_BORDER); 
 	if (!Current->table_data) {
 		/* no table */
-		return;
+		return 0;
 		}
 	Current->alignment = ALIGN_MIDDLE;
 	Current->width = Current->table_data->width;
@@ -2725,10 +2749,12 @@ int extra;
 
 	*x += Current->width + 1;
 	LineFeed(hw, x, y); 
+	return 0;
 }
 
 /*
  * Place an image. Add an element record for it.
+ * Handle ALIGN if we are not classic. (Cameron)
  */
 void
 ImagePlace(hw, mptr, x, y, width)
@@ -2738,7 +2764,7 @@ ImagePlace(hw, mptr, x, y, width)
 	unsigned int width;
 {
 	char *tptr,*tmpPtr;
-	char *wTmp,*hTmp;
+	char *wTmp,*hTmp,*aTmp;
 	int border_width;
 
 #ifdef SPACE_HACK
@@ -2767,7 +2793,7 @@ ImagePlace(hw, mptr, x, y, width)
 			strlen(tptr), &dir, &ascent,
 			&descent, &all);
 		SetElement(hw, E_TEXT, currentFont,
-			*x, *y, tptr, NULL, NULL, IMAGE_DEFAULT_BORDER);
+			*x, *y, tptr, NULL, NULL, NULL, IMAGE_DEFAULT_BORDER);
 		/*
 		 * Save width here to avoid an 
 		 * XTextExtents call later.
@@ -2820,11 +2846,20 @@ ImagePlace(hw, mptr, x, y, width)
 	else if ((border_width=atoi(tptr))<0) {
 		border_width=0;
 	}
+
+	if (!classic_renderer) {
+		tptr = ParseMarkTag(mptr->start, MT_IMAGE, "ALIGN");
+		if (!tptr)
+			tptr = ParseMarkTag(mptr->start, MT_FIGURE, "ALIGN");
+		aTmp = tptr;
+	}
+
 	if (tptr) {
 		free(tptr);
 	}
 
-	SetElement(hw, E_IMAGE, currentFont, *x, *y, tmpPtr, wTmp, hTmp, border_width);
+	SetElement(hw, E_IMAGE, currentFont, *x, *y, tmpPtr,
+		wTmp, hTmp, aTmp, border_width);
 
 	/*
 	 * Only after we have placed the image do we know its dimensions.
@@ -2857,7 +2892,8 @@ ImagePlace(hw, mptr, x, y, width)
 		{
 			Current = Current->prev;
 			LineFeed(hw, x, y);
-			SetElement(hw, E_IMAGE, currentFont, *x, *y, tmpPtr, wTmp, hTmp, border_width);
+			SetElement(hw, E_IMAGE, currentFont, *x, *y,
+				tmpPtr, wTmp, hTmp, aTmp, border_width);
 		}
 	}
 	/*
@@ -3094,6 +3130,25 @@ ImagePlace(hw, mptr, x, y, width)
 	}
 	PF_LF_State = 0;
 	NeedSpace = 1;
+	if (progressive_rendering) {
+#ifdef LAYOUT_DEBUG
+		fprintf(stderr, "image was loaded\n");
+#endif
+		if (prog_widget_disable) {
+			/* don't try to update if widgets were present
+				on the PRECEDING page (they don't get
+				cleaned up properly). */
+#ifdef LAYOUT_DEBUG
+			fprintf(stderr, "but we have widgets");
+#endif
+		} else {
+                	ScrollWidgets(hw);
+                	ViewClearAndRefresh(hw); 
+                	ViewRedisplay(hw, 0, 0,
+                		hw->html.view_width,
+				hw->html.view_height);
+		}
+	}
 }
 
 
@@ -3107,7 +3162,8 @@ WidgetPlace(hw, mptr, x, y, width)
 	int *x, *y;
 	unsigned int width;
 {
-	SetElement(hw, E_WIDGET, currentFont, *x, *y, mptr->start,NULL,NULL,IMAGE_DEFAULT_BORDER);
+	SetElement(hw, E_WIDGET, currentFont, *x, *y, mptr->start,
+		NULL,NULL, NULL, IMAGE_DEFAULT_BORDER);
 
 	/*
 	 * Only after we have placed the widget do we know its dimensions.
@@ -3129,7 +3185,8 @@ WidgetPlace(hw, mptr, x, y, width)
 			Current = Current->prev;
 			LineFeed(hw, x, y);
 			SetElement(hw, E_WIDGET, currentFont, *x, *y,
-				mptr->start,NULL,NULL,IMAGE_DEFAULT_BORDER);
+				mptr->start,NULL,NULL, NULL,
+				IMAGE_DEFAULT_BORDER);
 		}
 	}
 
@@ -3472,8 +3529,8 @@ static
 void
 TriggerMarkChanges(hw, mptr, x, y)
 	HTMLWidget hw;
-struct mark_up **mptr;
-int *x, *y;
+	struct mark_up **mptr;
+	int *x, *y;
 {
 	struct mark_up *mark;
 	XFontStruct *font;
@@ -3487,12 +3544,42 @@ int *x, *y;
 	/* If we are not in a tag that belongs in the HEAD, end the HEAD
 	   section  - amb */
 	if (InDocHead)
-		if ((type != M_TITLE)&&(type != M_NONE)&&(type != M_BASE)&&
-			(type != M_INDEX)&&(type != M_COMMENT))
-		{
+	  if ((type != M_TITLE)&&(type != M_NONE)&&(type != M_BASE)&&
+	      (type != M_INDEX)&&(type != M_COMMENT))
+	      {
+		Ignore = 0;
+		InDocHead = 0;
+	      }
+	
+	/* handle <script> and other block-ignore tags at this level  -- ck */
+	if (type == M_SCRIPT && !classic_renderer) {
+		if (mark->is_end) {
+			InScript = 0;
+			/* just ignore them right now. we can't really
+				use them anyway */
 			Ignore = 0;
-			InDocHead = 0;
+		} else {
+			InScript = 1;
+			Ignore = 1;
 		}
+	}
+
+	if (type == M_STYLESHEET && !classic_renderer) {
+		if (mark->is_end) {
+			InStyleSheet = 0;
+			/* ignore for now, might have a primitive parser
+				here later for CSS body/text colours, etc. */
+			Ignore = 0;
+		} else {
+			InStyleSheet = 1;
+			Ignore = 1;
+		}
+	}
+
+	/* This is always ignored. */
+	if (type == M_OPTIONAL && !classic_renderer) {
+		Ignore = (mark->is_end) ? 0 : 1;
+	}
 
 	/*
 	 * If Ignore is set, we ignore all further elements until we get to the
@@ -3508,8 +3595,10 @@ int *x, *y;
 		(type != M_SELECT)&&(type != M_OPTION)&&
 		(type != M_TEXTAREA)&&(type != M_DOC_HEAD))
 	{
-		return;
+		        return;
 	}
+
+/* text formatting -- ADD NEW HTML TAGS HERE ck */
 
 	switch(type)
 	{
@@ -3517,373 +3606,384 @@ int *x, *y;
 		 * Place the text.  Different functions based on whether it
 		 * is pre-formatted or not.
 		 */
-	case M_NONE:
-		if ((Ignore)&&(CurrentSelect == NULL)&&
-			(TextAreaBuf == NULL))
-		{
-			if (TitleText == NULL)
+		case M_NONE:
+			if ((Ignore)&&(CurrentSelect == NULL)&&
+				(TextAreaBuf == NULL))
 			{
-				TitleText = (char *)
-					malloc(strlen((*mptr)->text) + 1);
-				strcpy(TitleText, (*mptr)->text);
+				if (TitleText == NULL)
+				{
+					TitleText = (char *)
+						malloc(strlen((*mptr)->text) + 1);
+					strcpy(TitleText, (*mptr)->text);
+				}
+				else
+				{
+					char *tptr;
+
+					tptr = (char *)
+						malloc(strlen(TitleText) +
+						       strlen((*mptr)->text) + 1);
+					strcpy(tptr, TitleText);
+					strcat(tptr, (*mptr)->text);
+					free(TitleText);
+					TitleText = tptr;
+				}
+			}
+			else if ((Ignore)&&(CurrentSelect != NULL))
+			{
+				if (CurrentSelect->option_buf != NULL)
+				{
+					char *tptr;
+
+					tptr = (char *)malloc(strlen(
+						CurrentSelect->option_buf) +
+						       strlen((*mptr)->text) + 1);
+					strcpy(tptr, CurrentSelect->option_buf);
+					strcat(tptr, (*mptr)->text);
+					free(CurrentSelect->option_buf);
+					CurrentSelect->option_buf = tptr;
+				}
+			}
+			else if ((Ignore)&&(TextAreaBuf != NULL))
+			{
+				TextAreaBuf = TextAreaAddValue(TextAreaBuf,
+					(*mptr)->text);
+			}
+			else if (Preformat)
+			{
+				PreformatPlace(hw, *mptr, x, y, Width);
 			}
 			else
 			{
-				char *tptr;
-
-				tptr = (char *)
-					malloc(strlen(TitleText) +
-						   strlen((*mptr)->text) + 1);
-				strcpy(tptr, TitleText);
-				strcat(tptr, (*mptr)->text);
-				free(TitleText);
-				TitleText = tptr;
+				FormatPlace(hw, *mptr, x, y, Width);
 			}
-		}
-		else if ((Ignore)&&(CurrentSelect != NULL))
-		{
-			if (CurrentSelect->option_buf != NULL)
-			{
-				char *tptr;
-
-				tptr = (char *)malloc(strlen(
-										  CurrentSelect->option_buf) +
-									  strlen((*mptr)->text) + 1);
-				strcpy(tptr, CurrentSelect->option_buf);
-				strcat(tptr, (*mptr)->text);
-				free(CurrentSelect->option_buf);
-				CurrentSelect->option_buf = tptr;
-			}
-		}
-		else if ((Ignore)&&(TextAreaBuf != NULL))
-		{
-			TextAreaBuf = TextAreaAddValue(TextAreaBuf,
-										   (*mptr)->text);
-		}
-		else if (Preformat)
-		{
-			PreformatPlace(hw, *mptr, x, y, Width);
-		}
-		else
-		{
-			FormatPlace(hw, *mptr, x, y, Width);
-		}
-		break;
+			break;
 		/*
 		 * Titles are just set into the widget for retrieval by
 		 * XtGetValues().
 		 */
-	case M_TITLE:
-		if (mark->is_end)
-		{
-			if (!InDocHead)
-				Ignore = 0;
-			hw->html.title = TitleText;
-			TitleText = NULL;
-		}
-		else
-		{
-			Ignore = 1;
-			TitleText = NULL;
-		}
-		break;
+		case M_TITLE:
+			if (mark->is_end)
+			{
+			       if (!InDocHead)
+				    Ignore = 0;
+			       hw->html.title = TitleText;
+			       TitleText = NULL;
+			}
+			else
+			{
+				Ignore = 1;
+				TitleText = NULL;
+			}
+			break;
+		case M_CENTER: /* ck */
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end) {
+				if (hw->html.center_tag_depth > 0)
+					hw->html.center_tag_depth--;
+			} else {
+				hw->html.center_tag_depth++;
+			}
+#ifdef LAYOUT_DEBUG
+			fprintf(stderr, "center: %i\n", hw->html.center_tag_depth);
+#endif
+			break;
 		/*
 		 * Formatting commands just change the current font.
 		 */
-	case M_CODE:
-	case M_SAMPLE:
-	case M_KEYBOARD:
-	case M_FIXED:
-		if (mark->is_end)
-		{
-			font = PopFont();
-		}
-		else
-		{
-			PushFont(currentFont);
-			font = hw->html.fixed_font;
-		}
-		break;
-	case M_STRONG:
-	case M_BOLD:
-		if (mark->is_end)
-		{
-			font = PopFont();
-		}
-		else
-		{
-			PushFont(currentFont);
-			if (currentFont == hw->html.fixed_font ||
-				currentFont == hw->html.fixeditalic_font)
-				font = hw->html.fixedbold_font;
-			else if (currentFont == hw->html.plain_font ||
-					 currentFont == hw->html.plainitalic_font)
-				font = hw->html.plainbold_font;
+		case M_CODE:
+		case M_SAMPLE:
+		case M_KEYBOARD:
+		case M_FIXED:
+			if (mark->is_end)
+			{
+				font = PopFont();
+			}
 			else
-				font = hw->html.bold_font;
-		}
-		break;
-	case M_EMPHASIZED:
-	case M_VARIABLE:
-	case M_CITATION:
-	case M_ITALIC:
-		if (mark->is_end)
-		{
-			font = PopFont();
-		}
-		else
-		{
-			PushFont(currentFont);
-			if (currentFont == hw->html.fixed_font ||
-				currentFont == hw->html.fixedbold_font)
-				font = hw->html.fixeditalic_font;
-			else if (currentFont == hw->html.plain_font ||
-					 currentFont == hw->html.plainbold_font)
-				font = hw->html.plainitalic_font;
+			{
+				PushFont(currentFont);
+				font = hw->html.fixed_font;
+			}
+			break;
+		case M_STRONG:
+		case M_BOLD:
+			if (mark->is_end)
+			{
+				font = PopFont();
+			}
 			else
-				font = hw->html.italic_font;
-		}
-		break;
+			{
+				PushFont(currentFont);
+				if (currentFont == hw->html.fixed_font ||
+				    currentFont == hw->html.fixeditalic_font)
+					font = hw->html.fixedbold_font;
+				else if (currentFont == hw->html.plain_font ||
+				    currentFont == hw->html.plainitalic_font)
+					font = hw->html.plainbold_font;
+				else
+					font = hw->html.bold_font;
+			}
+			break;
+		case M_EMPHASIZED:
+		case M_VARIABLE:
+		case M_CITATION:
+		case M_ITALIC:
+			if (mark->is_end)
+			{
+				font = PopFont();
+			}
+			else
+			{
+				PushFont(currentFont);
+				if (currentFont == hw->html.fixed_font ||
+				    currentFont == hw->html.fixedbold_font)
+					font = hw->html.fixeditalic_font;
+				else if (currentFont == hw->html.plain_font ||
+				    currentFont == hw->html.plainbold_font)
+					font = hw->html.plainitalic_font;
+				else
+					font = hw->html.italic_font;
+			}
+			break;
 		/*
 		 * Strikeout means draw a line through the text.
 		 * Right now we just set a boolean flag which gets shoved
 		 * in the element record for all elements in the
 		 * strikeout zone.
 		 */
-	case M_STRIKEOUT:
-		if (mark->is_end)
-		{
-			Strikeout = False;
-		}
-		else
-		{
-			Strikeout = True;
-		}
-		break;
-	case M_SUP:
-		if (mark->is_end)
-		{
-			Superscript--;
-			if ((Superscript==0) && (Subscript==0))
-				font = PopFont();
-		}
-		else
-		{
-			Superscript++;
-			if ((Superscript==1) && (Subscript==0))
+		case M_STRIKEOUT:
+			if (mark->is_end)
 			{
-				nonScriptFont=currentFont;
-				PushFont(currentFont);
-				font = hw->html.supsub_font;
+				Strikeout = False;
 			}
-		}
-		break;
-	case M_SUB:
-		if (mark->is_end)
-		{
-			Subscript--;
-			if ((Subscript==0) && (Superscript==0))
-				font = PopFont();
-		}
-		else
-		{
-			Subscript++;
-			if ((Subscript==1) && (Superscript==0))
+			else
 			{
-				nonScriptFont=currentFont;
-				PushFont(currentFont);
-				font = hw->html.supsub_font;
+				Strikeout = True;
 			}
-		}
-		break;
-	case M_CENTER:
-		if (mark->is_end)
-			Centered = 0;
-		else
-			Centered = 1;
-		break;
+			break;
+              case M_SUP:
+                        if (mark->is_end)
+                        {
+                                Superscript--;
+                                if ((Superscript==0) && (Subscript==0))
+                                  font = PopFont();
+                        }
+                        else
+                        {
+                                Superscript++;
+                                if ((Superscript==1) && (Subscript==0))
+                                  {
+                                    nonScriptFont=currentFont;
+                                    PushFont(currentFont);
+                                    font = hw->html.supsub_font;
+                                  }
+                        }
+                        break;
+              case M_SUB:
+                        if (mark->is_end)
+                        {
+                                Subscript--;
+                                if ((Subscript==0) && (Superscript==0))
+                                  font = PopFont();
+                        }
+                        else
+                        {
+                                Subscript++;
+                                if ((Subscript==1) && (Superscript==0))
+                                  {
+                                    nonScriptFont=currentFont;
+                                    PushFont(currentFont);
+                                    font = hw->html.supsub_font;
+                                  }
+                        }
+                        break;
 /* amb - ignore text inside a HEAD element */
-	case M_DOC_HEAD:
-		if (mark->is_end)
-		{
-			InDocHead = 0;
-			Ignore = 0;
-		}
-		else
-		{
-			InDocHead = 1;
-			Ignore = 1;
-		}
-		break;
-	case M_DOC_BODY:
-		if (mark->is_end)
-		{
-			/* do nothing */
-		}
-		else
-		{
-			InDocHead = 0;   /* end <head> section */
-			Ignore = 0;
-		}
-		break;
-	case M_UNDERLINED:
-		if (mark->is_end)
-		{
-			Underlines = 0;
-			InUnderlined = 0;
-		}
-		else
-		{
-			Underlines = 1;
-			InUnderlined = 1;
-		}
-		break;
+	      case M_DOC_HEAD:
+			if (mark->is_end)
+			{
+			        InDocHead = 0;
+				Ignore = 0;
+			}
+			else
+			{
+			        InDocHead = 1;
+				Ignore = 1;
+			}
+			break;
+	      case M_DOC_BODY:
+			if (mark->is_end)
+			{
+			        /* do nothing */
+			}
+			else
+			{
+			        InDocHead = 0;   /* end <head> section */
+
+				/* small kludges for bad code -- ck */
+				InScript = 0;
+				InStyleSheet = 0;
+
+				Ignore = 0;
+			}
+			break;
+	      case M_UNDERLINED:
+			if (mark->is_end)
+			{
+			    Underlines = 0;
+			    InUnderlined = 0;
+			}
+			else
+			{
+			    Underlines = 1;
+			    InUnderlined = 1;
+			}
+			break;
 		/*
 		 * Headers are preceeded and followed by a linefeed,
 		 * and the change the font.
 		 */
-	case M_HEADER_1:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header1_font;
-		}
-		break;
-	case M_HEADER_2:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header2_font;
-		}
-		break;
-	case M_HEADER_3:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header3_font;
-		}
-		break;
-	case M_HEADER_4:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header4_font;
-		}
-		break;
-	case M_HEADER_5:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header5_font;
-		}
-		break;
-	case M_HEADER_6:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			PushFont(currentFont);
-			font = hw->html.header6_font;
-		}
-		break;
-	case M_FRAME:
-		break;
+		case M_HEADER_1:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header1_font;
+			}
+			break;
+		case M_HEADER_2:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header2_font;
+			}
+			break;
+		case M_HEADER_3:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header3_font;
+			}
+			break;
+		case M_HEADER_4:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header4_font;
+			}
+			break;
+		case M_HEADER_5:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header5_font;
+			}
+			break;
+		case M_HEADER_6:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				PushFont(currentFont);
+				font = hw->html.header6_font;
+			}
+			break;
+		case M_FRAME:
+		  break;
 		/*
 		 * Anchors change the text color, and may set
 		 * underlineing attributes.
 		 * No linefeeds, so they can be imbedded anywhere.
 		 */
-	case M_ANCHOR:
-		if (mark->is_end)
-		{
+		case M_ANCHOR:
+			if (mark->is_end)
+			{
 /*
  * Without motif we use our own foreground resource instead of
  * using the manager's
  */
 #ifdef MOTIF
-			Fg = hw->manager.foreground;
+				Fg = hw->manager.foreground;
 #else
-			Fg = hw->html.foreground;
+				Fg = hw->html.foreground;
 #endif /* MOTIF */
-			if (!InUnderlined) /* amb 2 */
-				Underlines = 0;
+				if (!InUnderlined) /* amb 2 */
+				  Underlines = 0;
+				else
+				  Underlines = 1;
+				DashedUnderlines = False;
+				AnchorText = NULL;
+			}
 			else
-				Underlines = 1;
-			DashedUnderlines = False;
-			AnchorText = NULL;
-		}
-		else
-		{
-			char *tptr;
-
-			/*
-			 * Only change the color of anchors with
-			 * HREF tags, because other anchors are
-			 * not active.
-			 */
-
-			tptr = ParseMarkTag(mark->start,
-								MT_ANCHOR, AT_HREF);
-			if (tptr != NULL)
 			{
+				char *tptr;
+
 				/*
-				 * If internal check our internal list
-				 * to change color if visited before.
+				 * Only change the color of anchors with
+				 * HREF tags, because other anchors are
+				 * not active.
 				 */
-				if (Internal == True)
+
+				tptr = ParseMarkTag(mark->start,
+					MT_ANCHOR, AT_HREF);
+				if (tptr != NULL)
 				{
+				    /*
+				     * If internal check our internal list
+				     * to change color if visited before.
+				     */
+				    if (Internal == True)
+				    {
 					struct ref_rec *hptr;
 
 					hptr = FindHRef(
@@ -3901,17 +4001,17 @@ int *x, *y;
 					    Underlines = hw->html.num_anchor_underlines;
 					    DashedUnderlines = hw->html.dashed_anchor_lines;
 					}
-				}
-				/*
-				 * Else we may want to send
-				 * the href back somewhere else and
-				 * find out if we've visited it before
-				 */
-				else if (hw->html.previously_visited_test !=
-						 NULL)
-				{
+				    }
+				    /*
+				     * Else we may want to send
+				     * the href back somewhere else and
+				     * find out if we've visited it before
+				     */
+				    else if (hw->html.previously_visited_test !=
+						NULL)
+				    {
 					if ((*(visitTestProc)
-						 (hw->html.previously_visited_test))
+					    (hw->html.previously_visited_test))
 						(hw, tptr))
 					{
 					    Fg = hw->html.visitedAnchor_fg;
@@ -3924,517 +4024,545 @@ int *x, *y;
 					    Underlines = hw->html.num_anchor_underlines;
 					    DashedUnderlines = hw->html.dashed_anchor_lines;
 					}
-				}
-				else
-				{
+				    }
+				    else
+				    {
 					Fg = hw->html.anchor_fg;
 					Underlines = hw->html.num_anchor_underlines;
 					DashedUnderlines = hw->html.dashed_anchor_lines;
+				    }
+                                    if (tptr)
+                                      free(tptr);
 				}
-				if (tptr)
-					free(tptr);
+				AnchorText = mark->start;
+				/* amb 2 */
+				if (InUnderlined)
+				  {
+				    DashedUnderlines = False;
+				    if (!Underlines)
+				      Underlines = 1;
+				  }
 			}
-			AnchorText = mark->start;
-			/* amb 2 */
-			if (InUnderlined)
-			{
-				DashedUnderlines = False;
-				if (!Underlines)
-					Underlines = 1;
-			}
-		}
-		break;
+			break;
 		/*
 		 * Just insert a linefeed, or ignore if this is prefomatted
 		 * text because the <P> will be followed be a linefeed.
+		 * Cameron sez: add code for <p align ...>
 		 */
-	case M_PARAGRAPH:
-		ConditionalLineFeed(hw, x, y, 1);
-		ConditionalLineFeed(hw, x, y, 2);
-		break;
+		case M_TPARAGRAPH:
+		case M_PARAGRAPH:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (!classic_renderer && mark->is_end) {
+				if (type == M_TPARAGRAPH ||
+					hw->html.para_h_alignment != ALIGN_LEFT)
+				hw->html.para_h_alignment = ALIGN_HORIZ_ANY;
+			} else {
+				ConditionalLineFeed(hw, x, y, 2);
+				/* <td> defaults to left, not "any". */
+				hw->html.para_h_alignment =
+					(type == M_TPARAGRAPH) ? ALIGN_LEFT :
+					(hw->html.para_h_alignment ==
+						ALIGN_LEFT) ? ALIGN_LEFT
+						: ALIGN_HORIZ_ANY;
+				if (!classic_renderer) {
+					tptr = ParseMarkTag(mark->start,
+						MT_PARAGRAPH, AL_ALIGN);
+					if (tptr != NULL) {
+						if
+(my_strcasecmp(tptr, "left") == 0)  hw->html.para_h_alignment = ALIGN_LEFT;
+						if
+(my_strcasecmp(tptr, "center") == 0) hw->html.para_h_alignment = ALIGN_CENTER;
+/* don't do RIGHT if this is a table cell: it will probably look weird.
+   force to left. */
+						if (type != M_TPARAGRAPH &&
+ my_strcasecmp(tptr, "right") == 0) hw->html.para_h_alignment = ALIGN_RIGHT;
+					}
+				}
+			}
+			break;
 		/*
 		 * Just insert the image for now
 		 */
-	case M_FIGURE:
-	case M_IMAGE:
-		if (mark->is_end)
-		{
-			/* do nothing */
-		}
-		else
-		{
-			ImagePlace(hw, *mptr, x, y, Width);
-		}
-		break;
+		case M_FIGURE:
+		case M_IMAGE:
+			if (mark->is_end)
+			{
+			       /* do nothing */
+			}
+			else
+			{
+			       ImagePlace(hw, *mptr, x, y, Width);
+			}
+			break;
 		/*
 		 * Can only be inside a SELECT tag.
 		 */
-	case M_OPTION:
-		if (CurrentSelect != NULL)
-		{
-			char *tptr;
-
-			if (CurrentSelect->option_buf != NULL)
+		case M_OPTION:
+			if (CurrentSelect != NULL)
 			{
-				ProcessOption(CurrentSelect);
-			}
-			CurrentSelect->option_buf = (char *)malloc(1);
-			strcpy(CurrentSelect->option_buf, "");
-
-			/*
-			 * Check if this option starts selected
-			 */
-			tptr = ParseMarkTag(mark->start,
-								MT_OPTION, "SELECTED");
-			if (tptr != NULL)
-			{
-				CurrentSelect->is_value = 1;
-				free(tptr);
-			}
-			else
-			{
-				CurrentSelect->is_value = 0;
-			}
-
-			/*
-			 * Check if this option has an different
-			 * return value field.
-			 */
-			tptr = ParseMarkTag(mark->start,
-								MT_OPTION, "VALUE");
-			if (tptr != NULL)
-			{
-				if (*tptr != '\0')
-				{
-					CurrentSelect->retval_buf = tptr;
-				}
-				else
-				{
-					CurrentSelect->retval_buf = NULL;
-					free(tptr);
-				}
-			}
-			else
-			{
-				CurrentSelect->retval_buf = NULL;
-			}
-		}
-		break;
-		/*
-		 * Special INPUT tag.  Allows an option menu or
-		 * a scrolled list.
-		 * Due to a restriction in SGML, this can't just be a
-		 * subset of the INPUT markup.  However, I can treat it
-		 * that way to avoid duplicating code.
-		 * As a result I combine SELECT and OPTION into a faked
-		 * up INPUT mark.
-		 */
-	case M_SELECT:
-		if (CurrentForm != NULL)
-		{
-			if ((mark->is_end)&&(CurrentSelect != NULL))
-			{
-				int len;
-				char *buf;
-				char *start;
-				char *options, *returns, *value;
+				char *tptr;
 
 				if (CurrentSelect->option_buf != NULL)
 				{
 					ProcessOption(CurrentSelect);
 				}
-
-				options = ComposeCommaList(
-					CurrentSelect->options,
-					CurrentSelect->option_cnt);
-				returns = ComposeCommaList(
-					CurrentSelect->returns,
-					CurrentSelect->option_cnt);
-				value = ComposeCommaList(
-					CurrentSelect->value,
-					CurrentSelect->value_cnt);
-				FreeCommaList(
-					CurrentSelect->options,
-					CurrentSelect->option_cnt);
-				FreeCommaList(
-					CurrentSelect->returns,
-					CurrentSelect->option_cnt);
-				FreeCommaList(
-					CurrentSelect->value,
-					CurrentSelect->value_cnt);
+				CurrentSelect->option_buf = (char *)malloc(1);
+				strcpy(CurrentSelect->option_buf, "");
 
 				/*
-				 * Construct a fake INPUT tag.
+				 * Check if this option starts selected
 				 */
-				len = strlen(MT_INPUT) +
-					strlen(options) +
-					strlen(returns) +
-					strlen(value) + strlen(
-						" type=select options=\"\" returns=\"\" value=\"\"");
-				buf = (char *)malloc(len +
-									 strlen(CurrentSelect->mptr->start)
-									 + 1);
-				strcpy(buf, MT_INPUT);
-				strcat(buf, " type=select");
-				strcat(buf, " options=\"");
-				strcat(buf, options);
-				strcat(buf, "\" returns=\"");
-				strcat(buf, returns);
-				strcat(buf, "\" value=\"");
-				strcat(buf, value);
-				strcat(buf, "\"");
-				strcat(buf, (char *)
-					   (CurrentSelect->mptr->start +
-						strlen(MT_SELECT)));
-				/*
-				 * stick the fake in, saving the
-				 * real one.
-				 */
-				start = CurrentSelect->mptr->start;
-				CurrentSelect->mptr->start = buf;
-				WidgetPlace(hw, CurrentSelect->mptr,
-							x, y, Width);
-				/*
-				 * free the fake, put the original back
-				 */
-				free(buf);
-				free(options);
-				free(returns);
-				free(value);
-				CurrentSelect->mptr->start = start;
+				tptr = ParseMarkTag(mark->start,
+					MT_OPTION, "SELECTED");
+				if (tptr != NULL)
+				{
+					CurrentSelect->is_value = 1;
+					free(tptr);
+				}
+				else
+				{
+					CurrentSelect->is_value = 0;
+				}
 
-				free((char *)CurrentSelect);
-				CurrentSelect = NULL;
-				Ignore = 0;
+				/*
+				 * Check if this option has an different
+				 * return value field.
+				 */
+				tptr = ParseMarkTag(mark->start,
+					MT_OPTION, "VALUE");
+				if (tptr != NULL)
+				{
+				    if (*tptr != '\0')
+				    {
+					CurrentSelect->retval_buf = tptr;
+				    }
+				    else
+				    {
+					CurrentSelect->retval_buf = NULL;
+					free(tptr);
+				    }
+				}
+				else
+				{
+					CurrentSelect->retval_buf = NULL;
+				}
 			}
-			else if ((!mark->is_end)&&(CurrentSelect == NULL))
+			break;
+		/*
+		 * Special INPUT tag.  Allows an option menu or
+		 * a scrolled list.
+		 * Due to a restriction in SGML, this can't just be a 
+		 * subset of the INPUT markup.  However, I can treat it
+		 * that way to avoid duplicating code.
+		 * As a result I combine SELECT and OPTION into a faked
+		 * up INPUT mark.
+		 */
+		case M_SELECT:
+			if (CurrentForm != NULL)
 			{
-				CurrentSelect = (SelectInfo *)malloc(
-					sizeof(SelectInfo));
-				CurrentSelect->hw = (Widget)hw;
-				CurrentSelect->mptr = *mptr;
-				CurrentSelect->option_cnt = 0;
-				CurrentSelect->returns = NULL;
-				CurrentSelect->retval_buf = NULL;
-				CurrentSelect->options = NULL;
-				CurrentSelect->option_buf = NULL;
-				CurrentSelect->value_cnt = 0;
-				CurrentSelect->value = NULL;
-				CurrentSelect->is_value = -1;
-				Ignore = 1;
+				if ((mark->is_end)&&(CurrentSelect != NULL))
+				{
+					int len;
+					char *buf;
+					char *start;
+					char *options, *returns, *value;
+
+					if (CurrentSelect->option_buf != NULL)
+					{
+						ProcessOption(CurrentSelect);
+					}
+
+					options = ComposeCommaList(
+						CurrentSelect->options,
+						CurrentSelect->option_cnt);
+					returns = ComposeCommaList(
+						CurrentSelect->returns,
+						CurrentSelect->option_cnt);
+					value = ComposeCommaList(
+						CurrentSelect->value,
+						CurrentSelect->value_cnt);
+					FreeCommaList(
+						CurrentSelect->options,
+						CurrentSelect->option_cnt);
+					FreeCommaList(
+						CurrentSelect->returns,
+						CurrentSelect->option_cnt);
+					FreeCommaList(
+						CurrentSelect->value,
+						CurrentSelect->value_cnt);
+
+					/*
+					 * Construct a fake INPUT tag.
+					 */
+					len = strlen(MT_INPUT) +
+						strlen(options) +
+						strlen(returns) +
+						strlen(value) + strlen(
+			" type=select options=\"\" returns=\"\" value=\"\"");
+					buf = (char *)malloc(len +
+					    strlen(CurrentSelect->mptr->start)
+					    + 1);
+					strcpy(buf, MT_INPUT);
+					strcat(buf, " type=select");
+					strcat(buf, " options=\"");
+					strcat(buf, options);
+					strcat(buf, "\" returns=\"");
+					strcat(buf, returns);
+					strcat(buf, "\" value=\"");
+					strcat(buf, value);
+					strcat(buf, "\"");
+					strcat(buf, (char *)
+						(CurrentSelect->mptr->start +
+						strlen(MT_SELECT)));
+					/*
+					 * stick the fake in, saving the
+					 * real one.
+					 */
+					start = CurrentSelect->mptr->start;
+					CurrentSelect->mptr->start = buf;
+					WidgetPlace(hw, CurrentSelect->mptr,
+						x, y, Width);
+					/*
+					 * free the fake, put the original back
+					 */
+					free(buf);
+					free(options);
+					free(returns);
+					free(value);
+					CurrentSelect->mptr->start = start;
+
+					free((char *)CurrentSelect);
+					CurrentSelect = NULL;
+					Ignore = 0;
+				}
+				else if ((!mark->is_end)&&(CurrentSelect == NULL))
+				{
+					CurrentSelect = (SelectInfo *)malloc(
+						sizeof(SelectInfo));
+					CurrentSelect->hw = (Widget)hw;
+					CurrentSelect->mptr = *mptr;
+					CurrentSelect->option_cnt = 0;
+					CurrentSelect->returns = NULL;
+					CurrentSelect->retval_buf = NULL;
+					CurrentSelect->options = NULL;
+					CurrentSelect->option_buf = NULL;
+					CurrentSelect->value_cnt = 0;
+					CurrentSelect->value = NULL;
+					CurrentSelect->is_value = -1;
+					Ignore = 1;
+				}
 			}
-		}
-		break;
+			break;
 		/*
 		 * TEXTAREA is a replacement for INPUT type=text size=rows,cols
 		 * because SGML will not allow an arbitrary length value
 		 * field.
 		 */
-	case M_TEXTAREA:
-		if (CurrentForm != NULL)
-		{
-			if ((mark->is_end)&&(TextAreaBuf != NULL))
+		case M_TEXTAREA:
+			if (CurrentForm != NULL)
 			{
-				char *start;
-				char *buf;
+				if ((mark->is_end)&&(TextAreaBuf != NULL))
+				{
+					char *start;
+					char *buf;
 
-				/*
-				 * Finish a fake INPUT tag.
-				 */
-				buf = (char *)malloc(
-					strlen(TextAreaBuf) + 2);
-				strcpy(buf, TextAreaBuf);
-				strcat(buf, "\"");
+					/*
+					 * Finish a fake INPUT tag.
+					 */
+					buf = (char *)malloc(
+					    strlen(TextAreaBuf) + 2);
+					strcpy(buf, TextAreaBuf);
+					strcat(buf, "\"");
 
-				/*
-				 * stick the fake in, saving the
-				 * real one.
-				 */
-				start = mark->start;
-				mark->start = buf;
-				mark->is_end = 0;
-				WidgetPlace(hw, mark, x, y, Width);
+					/*
+					 * stick the fake in, saving the
+					 * real one.
+					 */
+					start = mark->start;
+					mark->start = buf;
+					mark->is_end = 0;
+					WidgetPlace(hw, mark, x, y, Width);
 
-				/*
-				 * free the fake, put the original back
-				 */
-				free(buf);
-				free(TextAreaBuf);
-				mark->start = start;
-				mark->is_end = 1;
-				TextAreaBuf = NULL;
-				Ignore = 0;
-			}
-			else if ((!mark->is_end)&&(TextAreaBuf == NULL))
-			{
-				char *buf;
-				int len;
+					/*
+					 * free the fake, put the original back
+					 */
+					free(buf);
+					free(TextAreaBuf);
+					mark->start = start;
+					mark->is_end = 1;
+					TextAreaBuf = NULL;
+					Ignore = 0;
+				}
+				else if ((!mark->is_end)&&(TextAreaBuf == NULL))
+				{
+					char *buf;
+					int len;
 
-				/*
-				 * Construct  the start of
-				 * a fake INPUT tag.
-				 */
-				len = strlen(MT_INPUT) +
-					strlen(
-						" type=textarea value=\"\"");
-				buf = (char *)malloc(len +
-									 strlen(mark->start)
-									 + 1);
-				strcpy(buf, MT_INPUT);
-				strcat(buf, (char *)
-					   (mark->start +
+					/*
+					 * Construct  the start of
+					 * a fake INPUT tag.
+					 */
+					len = strlen(MT_INPUT) +
+						strlen(
+					" type=textarea value=\"\"");
+					buf = (char *)malloc(len +
+					    strlen(mark->start)
+					    + 1);
+					strcpy(buf, MT_INPUT);
+					strcat(buf, (char *)
+						(mark->start +
 						strlen(MT_TEXTAREA)));
-				strcat(buf, " type=textarea");
-				strcat(buf, " value=\"");
+					strcat(buf, " type=textarea");
+					strcat(buf, " value=\"");
 
-				TextAreaBuf = buf;
-				Ignore = 1;
+					TextAreaBuf = buf;
+					Ignore = 1;
+				}
 			}
-		}
-		break;
+			break;
 		/*
 		 * Just insert the widget.
 		 * Can only inside a FORM tag.
 		 * Special case the type=image stuff to become a special
 		 * IMG tag.
 		 */
-	case M_INPUT:
-		if (CurrentForm != NULL)
-		{
-			char *tptr;
-			char *tptr2;
+		case M_INPUT:
+			if (CurrentForm != NULL)
+			{
+				char *tptr;
+				char *tptr2;
 
-			tptr = ParseMarkTag((*mptr)->start,
-								MT_INPUT, "TYPE");
-			if ((tptr != NULL)&&
-				(caseless_equal(tptr, "image")))
-			{
-				free(tptr);
-				tptr = (char *)malloc(
-					strlen((*mptr)->start) +
-					strlen(" ISMAP") +
-					strlen(MT_IMAGE) -
-					strlen(MT_INPUT) + 1);
-				strcpy(tptr, MT_IMAGE);
-				strcat(tptr, (char *)
-					   ((*mptr)->start + strlen(MT_INPUT))
-					);
-				strcat(tptr, " ISMAP");
-				tptr2 = (*mptr)->start;
-				(*mptr)->start = tptr;
-				ImagePlace(hw, *mptr, x, y, Width);
-				(*mptr)->start = tptr2;
-				free(tptr);
-			}
-			/*
-			 * hidden inputs have no element associated
-			 * with them, just a widget record.
-			 */
-			else if ((tptr != NULL)&&
-					 (caseless_equal(tptr, "hidden")))
-			{
-				free(tptr);
-				WidgetId++;
-				(void)MakeWidget(hw, (*mptr)->start, x, y,
-								 WidgetId, CurrentForm);
-			}
-			else
-			{
-				if (tptr != NULL)
+				tptr = ParseMarkTag((*mptr)->start,
+					MT_INPUT, "TYPE");
+				if ((tptr != NULL)&&
+					(caseless_equal(tptr, "image")))
 				{
 					free(tptr);
+					tptr = (char *)malloc(
+						strlen((*mptr)->start) +
+						strlen(" ISMAP") +
+						strlen(MT_IMAGE) -
+						strlen(MT_INPUT) + 1);
+					strcpy(tptr, MT_IMAGE);
+					strcat(tptr, (char *)
+						((*mptr)->start + strlen(MT_INPUT))
+						);
+					strcat(tptr, " ISMAP");
+					tptr2 = (*mptr)->start;
+					(*mptr)->start = tptr;
+					ImagePlace(hw, *mptr, x, y, Width);
+					(*mptr)->start = tptr2;
+					free(tptr);
 				}
-				WidgetPlace(hw, *mptr, x, y, Width);
+				/*
+				 * hidden inputs have no element associated
+				 * with them, just a widget record.
+				 */
+				else if ((tptr != NULL)&&
+                                        (caseless_equal(tptr, "hidden")))
+				{
+					free(tptr);
+					WidgetId++;
+					(void)MakeWidget(hw, (*mptr)->start, x, y,
+						WidgetId, CurrentForm);
+				}
+				else
+				{
+					if (tptr != NULL)
+					{
+						free(tptr);
+					}
+					WidgetPlace(hw, *mptr, x, y, Width);
+				}
 			}
-		}
-		break;
+			break;
 		/*
 		 * Fillout forms.  Cannot be nested.
 		 */
-	case M_FORM:
-		ConditionalLineFeed(hw, x, y, 1);
-		if ((mark->is_end)&&(CurrentForm != NULL))
-		{
-			CurrentForm->end = WidgetId;
-			ConditionalLineFeed(hw, x, y, 2);
-			AddNewForm(hw, CurrentForm);
-			CurrentForm = NULL;
-		}
-		else if ((!mark->is_end)&&(CurrentForm == NULL))
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-			CurrentForm = (FormInfo *)malloc(
-				sizeof(FormInfo));
-			CurrentForm->next = NULL;
-			CurrentForm->hw = (Widget)hw;
-			CurrentForm->action = ParseMarkTag(mark->start,
-											   MT_FORM, "ACTION");
-			CurrentForm->format = ParseMarkTag(mark->start,
-											   MT_FORM, "FORMAT");
-			CurrentForm->method = ParseMarkTag(mark->start,
-											   MT_FORM, "METHOD");
-			CurrentForm->enctype = ParseMarkTag(mark->start,
-												MT_FORM, "ENCTYPE");
-			CurrentForm->enc_entity = ParseMarkTag(
-				mark->start, MT_FORM, "ENCENTITY");
-			CurrentForm->start = WidgetId;
-			CurrentForm->end = -1;
-			CurrentForm->button_pressed=NULL;
-		}
-		break;
+		case M_FORM:
+			ConditionalLineFeed(hw, x, y, 1);
+			if ((mark->is_end)&&(CurrentForm != NULL))
+			{
+				CurrentForm->end = WidgetId;
+				ConditionalLineFeed(hw, x, y, 2);
+				AddNewForm(hw, CurrentForm);
+				CurrentForm = NULL;
+			}
+			else if ((!mark->is_end)&&(CurrentForm == NULL))
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+				CurrentForm = (FormInfo *)malloc(
+					sizeof(FormInfo));
+				CurrentForm->next = NULL;
+				CurrentForm->hw = (Widget)hw;
+				CurrentForm->action = ParseMarkTag(mark->start,
+					MT_FORM, "ACTION");
+				CurrentForm->format = ParseMarkTag(mark->start,
+					MT_FORM, "FORMAT");
+                                CurrentForm->method = ParseMarkTag(mark->start,
+                                        MT_FORM, "METHOD");
+                                CurrentForm->enctype = ParseMarkTag(mark->start,
+                                        MT_FORM, "ENCTYPE");
+                                CurrentForm->enc_entity = ParseMarkTag(
+					mark->start, MT_FORM, "ENCENTITY");
+				CurrentForm->start = WidgetId;
+				CurrentForm->end = -1;
+                                CurrentForm->button_pressed=NULL;
+			}
+			break;
 		/*
 		 * Addresses are just like headers.  A linefeed before and
 		 * after, and change the font.
 		 */
-	case M_ADDRESS:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			font = PopFont();
-		}
-		else
-		{
-			PushFont(currentFont);
-			font = hw->html.address_font;
-		}
-		break;
+		case M_ADDRESS:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
+			{
+				font = PopFont();
+			}
+			else
+			{
+				PushFont(currentFont);
+				font = hw->html.address_font;
+			}
+			break;
 		/*
 		 * Blockquotes increase the margin width.
 		 * They cannot be nested.
 		 */
-	case M_BLOCKQUOTE:
-		ConditionalLineFeed(hw, x, y, 1);
-		if (mark->is_end)
-		{
-			MarginW = hw->html.margin_width;
-			/*
-			 * Only unindent if we think we indented
-			 * when we started the blockquote
-			 */
-			if (TextIndent <= (2 * MarginW))
+		case M_BLOCKQUOTE:
+			ConditionalLineFeed(hw, x, y, 1);
+			if (mark->is_end)
 			{
-				TextIndent = MarginW;
+				MarginW = hw->html.margin_width;
+				/*
+				 * Only unindent if we think we indented
+				 * when we started the blockquote
+				 */
+				if (TextIndent <= (2 * MarginW))
+				{
+					TextIndent = MarginW;
+				}
+				ConditionalLineFeed(hw, x, y, 2);
+				/*
+				 * The linefeed should have set x to TextIndent
+				 * but since it is conditional, it might not
+				 * have, so check it here.
+				 */
+				if (*x > TextIndent)
+				{
+					*x = TextIndent;
+				}
 			}
-			ConditionalLineFeed(hw, x, y, 2);
-			/*
-			 * The linefeed should have set x to TextIndent
-			 * but since it is conditional, it might not
-			 * have, so check it here.
-			 */
-			if (*x > TextIndent)
+			else
 			{
-				*x = TextIndent;
+				MarginW = 2 * hw->html.margin_width;
+				/*
+				 * Only indent if the current indent
+				 * is less than what we want.
+				 */
+				if (TextIndent < MarginW)
+				{
+					TextIndent = MarginW;
+				}
+				ConditionalLineFeed(hw, x, y, 2);
+				/*
+				 * The linefeed should have set x to TextIndent
+				 * but since it is conditional, it might not
+				 * have, so check it here.
+				 */
+				if (*x < TextIndent)
+				{
+					*x = TextIndent;
+				}
 			}
-		}
-		else
-		{
-			MarginW = 2 * hw->html.margin_width;
-			/*
-			 * Only indent if the current indent
-			 * is less than what we want.
-			 */
-			if (TextIndent < MarginW)
-			{
-				TextIndent = MarginW;
-			}
-			ConditionalLineFeed(hw, x, y, 2);
-			/*
-			 * The linefeed should have set x to TextIndent
-			 * but since it is conditional, it might not
-			 * have, so check it here.
-			 */
-			if (*x < TextIndent)
-			{
-				*x = TextIndent;
-			}
-		}
-		break;
+			break;
 		/*
 		 * Plain text.  A single pre-formatted chunk of text
 		 * in its own font.
 		 */
-	case M_PLAIN_TEXT:
-		if (mark->is_end)
-		{
-			Preformat = 0;
-			/*
-			 * Properly convert the Linefeed state
-			 * variable from preformat to formatted
-			 * state.
-			 */
-			if (PF_LF_State == 2)
+		case M_PLAIN_TEXT:
+			if (mark->is_end)
 			{
-				PF_LF_State = 1;
+				Preformat = 0;
+				/*
+				 * Properly convert the Linefeed state
+				 * variable from preformat to formatted
+				 * state.
+				 */
+				if (PF_LF_State == 2)
+				{
+					PF_LF_State = 1;
+				}
+				else
+				{
+					PF_LF_State = 0;
+				}
+				ConditionalLineFeed(hw, x, y, 1);
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
 			}
 			else
 			{
+				ConditionalLineFeed(hw, x, y, 1);
+				ConditionalLineFeed(hw, x, y, 2);
+				Preformat = 1;
 				PF_LF_State = 0;
+				PushFont(currentFont);
+				font = hw->html.plain_font;
 			}
-			ConditionalLineFeed(hw, x, y, 1);
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
+			break;
+		/*
+		 * Listing text.  A different pre-formatted chunk of text
+		 * in its own font.
+		 */
+                case M_LISTING_TEXT:
+			if (mark->is_end)
+			{
+				Preformat = 0;
+				/*
+				 * Properly convert the Linefeed state
+				 * variable from preformat to formatted
+				 * state.
+				 */
+				if (PF_LF_State == 2)
+				{
+					PF_LF_State = 1;
+				}
+				else
+				{
+					PF_LF_State = 0;
+				}
+				ConditionalLineFeed(hw, x, y, 1);
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			else
+			{
+				ConditionalLineFeed(hw, x, y, 1);
+				ConditionalLineFeed(hw, x, y, 2);
+				Preformat = 1;
+				PF_LF_State = 0;
+				PushFont(currentFont);
+				font = hw->html.listing_font;
+			}
+			break;
+		/*
+		 * Plain text.  The rest of the text is pre-formatted.
+		 * There is not end for this mark.
+		 */
+		case M_PLAIN_FILE:
 			ConditionalLineFeed(hw, x, y, 1);
 			ConditionalLineFeed(hw, x, y, 2);
 			Preformat = 1;
 			PF_LF_State = 0;
 			PushFont(currentFont);
 			font = hw->html.plain_font;
-		}
-		break;
-		/*
-		 * Listing text.  A different pre-formatted chunk of text
-		 * in its own font.
-		 */
-	case M_LISTING_TEXT:
-		if (mark->is_end)
-		{
-			Preformat = 0;
-			/*
-			 * Properly convert the Linefeed state
-			 * variable from preformat to formatted
-			 * state.
-			 */
-			if (PF_LF_State == 2)
-			{
-				PF_LF_State = 1;
-			}
-			else
-			{
-				PF_LF_State = 0;
-			}
-			ConditionalLineFeed(hw, x, y, 1);
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 1);
-			ConditionalLineFeed(hw, x, y, 2);
-			Preformat = 1;
-			PF_LF_State = 0;
-			PushFont(currentFont);
-			font = hw->html.listing_font;
-		}
-		break;
-		/*
-		 * Plain text.  The rest of the text is pre-formatted.
-		 * There is not end for this mark.
-		 */
-	case M_PLAIN_FILE:
-		ConditionalLineFeed(hw, x, y, 1);
-		ConditionalLineFeed(hw, x, y, 2);
-		Preformat = 1;
-		PF_LF_State = 0;
-		PushFont(currentFont);
-		font = hw->html.plain_font;
-		break;
+			break;
 		/*
 		 * Numbered lists, Unnumbered lists, Menus.
 		 * Currently also lump directory listings into this.
@@ -4442,107 +4570,189 @@ int *x, *y;
 		 * Change the value of the TxtIndent (can be nested)
 		 * Linefeed at the end of the list.
 		 */
-	case M_NUM_LIST:
-	case M_UNUM_LIST:
-	case M_MENU:
-	case M_DIRECTORY:
-		ConditionalLineFeed(hw, x, y, 1);
-		width = hw->html.font->max_bounds.width;
-		/*
-		 * If this is the outermost level of indentation,
-		 * add another linefeed for more white space.
-		 */
-		if ((TextIndent <= MarginW)||((mark->is_end)&&
-									  ((TextIndent - ((INDENT_SPACES + 1) * width)) <=
-									   MarginW)))
-		{
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		if (mark->is_end)
-		{
-			TextIndent = TextIndent -
-				((INDENT_SPACES + 1) * width);
-			if (TextIndent < MarginW)
-			{
-				TextIndent = MarginW;
-			}
-			IndentLevel--;
-			if (IndentLevel < 0)
-			{
-				IndentLevel = 0;
-			}
-
+		case M_NUM_LIST:
+		case M_UNUM_LIST:
+		case M_MENU:
+		case M_DIRECTORY:
+			ConditionalLineFeed(hw, x, y, 1);
+			/* kludge for table cells */
+			if (hw->html.para_h_alignment != ALIGN_LEFT)
+				hw->html.para_h_alignment = ALIGN_HORIZ_ANY;
+			width = hw->html.font->max_bounds.width;
 			/*
-			 * restore the old state if there is one
+			 * If this is the outermost level of indentation,
+			 * add another linefeed for more white space.
 			 */
-			if (ListData->next != NULL)
+			if ((TextIndent <= MarginW)||((mark->is_end)&&
+				((TextIndent - ((INDENT_SPACES + 1) * width)) <=
+					MarginW)))
+			{
+				ConditionalLineFeed(hw, x, y, 2);
+			}
+			if (mark->is_end)
+			{
+				TextIndent = TextIndent -
+					((INDENT_SPACES + 1) * width);
+				if (TextIndent < MarginW)
+				{
+					TextIndent = MarginW;
+				}
+				IndentLevel--;
+				if (IndentLevel < 0)
+				{
+					IndentLevel = 0;
+				}
+
+				/*
+				 * restore the old state if there is one
+				 */
+				if (ListData->next != NULL)
+				{
+					DescRec *dptr;
+
+					dptr = ListData;
+					ListData = ListData->next;
+					free((char *)dptr);
+				}
+			}
+			else
 			{
 				DescRec *dptr;
 
-				dptr = ListData;
-				ListData = ListData->next;
-				free((char *)dptr);
-			}
-		}
-		else
-		{
-			DescRec *dptr;
+				dptr = (DescRec *)malloc(sizeof(DescRec));
+				/*
+				 * Save the old state, and start a new
+				 */
+				if (type == M_NUM_LIST)
+				{
+					dptr->type = D_OLIST;
+					dptr->count = 1;
+				}
+				else
+				{
+					dptr->type = D_ULIST;
+					dptr->count = 0;
+				}
+				dptr->next = ListData;
+				ListData = dptr;
 
-			dptr = (DescRec *)malloc(sizeof(DescRec));
-			/*
-			 * Save the old state, and start a new
-			 */
-			if (type == M_NUM_LIST)
-			{
-				dptr->type = D_OLIST;
-				dptr->count = 1;
+				TextIndent = TextIndent +
+					((INDENT_SPACES + 1) * width);
+				IndentLevel++;
 			}
-			else
-			{
-				dptr->type = D_ULIST;
-				dptr->count = 0;
-			}
-			dptr->next = ListData;
-			ListData = dptr;
-
-			TextIndent = TextIndent +
-				((INDENT_SPACES + 1) * width);
-			IndentLevel++;
-		}
-		*x = TextIndent;
-		break;
+			*x = TextIndent;
+			break;
 		/*
 		 * Place the bullet element at the beginning of this item.
 		 */
-	case M_LIST_ITEM:
-		if (!mark->is_end)
-		{
-			ConditionalLineFeed(hw, x, y, 1);
-			/*
-			 * for ordered/numbered lists
-			 * put numbers in place of bullets.
-			 */
-			if (ListData->type == D_OLIST)
+		case M_LIST_ITEM:
+			if (!mark->is_end)
 			{
-				ListNumberPlace(hw, x, y,
-								ListData->count);
-				ListData->count++;
+				ConditionalLineFeed(hw, x, y, 1);
+				/*
+				 * for ordered/numbered lists
+				 * put numbers in place of bullets.
+				 */
+				if (ListData->type == D_OLIST)
+				{
+					ListNumberPlace(hw, x, y,
+						ListData->count);
+					ListData->count++;
+				}	
+				else
+				{
+					BulletPlace(hw, x, y);
+				}	
 			}
-			else
-			{
-				BulletPlace(hw, x, y);
-			}
-		}
-		break;
+			break;
 		/*
 		 * Description lists
 		 */
-	case M_DESC_LIST:
-		ConditionalLineFeed(hw, x, y, 1);
-		ConditionalLineFeed(hw, x, y, 2);
-		width = hw->html.font->max_bounds.width;
-		if (mark->is_end)
-		{
+		case M_DESC_LIST:
+			ConditionalLineFeed(hw, x, y, 1);
+			ConditionalLineFeed(hw, x, y, 2);
+			width = hw->html.font->max_bounds.width;
+			if (mark->is_end)
+			{
+				if (DescType->type == D_TEXT)
+				{
+					TextIndent = TextIndent -
+						((INDENT_SPACES + 1) * width);
+					if (TextIndent < MarginW)
+					{
+						TextIndent = MarginW;
+					}
+				}
+				/*
+				 * restore the old state if there is one
+				 */
+				if (DescType->next != NULL)
+				{
+					DescRec *dptr;
+
+					dptr = DescType;
+					DescType = DescType->next;
+					free((char *)dptr);
+					/*
+					 * If the old state had forced an
+					 * indent, outdent it now.
+					 */
+					if (DescType->type == D_TITLE)
+					{
+						TextIndent = TextIndent -
+						  ((INDENT_SPACES + 1) * width);
+						if (TextIndent < MarginW)
+						{
+							TextIndent = MarginW;
+						}
+					}
+				}
+			}
+			else
+			{
+				DescRec *dptr;
+				char *tptr;
+
+				dptr = (DescRec *)malloc(sizeof(DescRec));
+				/*
+				 * Check is this is a compact list
+				 */
+				tptr = ParseMarkTag(mark->start,
+					MT_DESC_LIST, "COMPACT");
+				if (tptr != NULL)
+				{
+					free(tptr);
+					dptr->compact = 1;
+				}
+				else
+				{
+					dptr->compact = 0;
+				}
+				/*
+				 * Description list stared after a title needs
+				 * a forced indentation here
+				 */
+				if (DescType->type == D_TITLE)
+				{
+					TextIndent = TextIndent +
+						((INDENT_SPACES + 1) * width);
+				}
+				/*
+				 * Save the old state, and start a new
+				 */
+				dptr->type = D_TITLE;
+				dptr->next = DescType;
+				DescType = dptr;
+			}
+			*x = TextIndent;
+			break;
+		case M_DESC_TITLE:
+			ConditionalLineFeed(hw, x, y, 1);
+			width = hw->html.font->max_bounds.width;
+			/*
+			 * Special hack.  Don't indent again for
+			 * multiple <dt>'s in a row.
+			 */
 			if (DescType->type == D_TEXT)
 			{
 				TextIndent = TextIndent -
@@ -4552,161 +4762,82 @@ int *x, *y;
 					TextIndent = MarginW;
 				}
 			}
-			/*
-			 * restore the old state if there is one
-			 */
-			if (DescType->next != NULL)
-			{
-				DescRec *dptr;
+			DescType->type = D_TITLE;
+			*x = TextIndent;
+			break;
+		case M_DESC_TEXT:
+			width = hw->html.font->max_bounds.width;
 
-				dptr = DescType;
-				DescType = DescType->next;
-				free((char *)dptr);
-				/*
-				 * If the old state had forced an
-				 * indent, outdent it now.
-				 */
-				if (DescType->type == D_TITLE)
-				{
-					TextIndent = TextIndent -
-						((INDENT_SPACES + 1) * width);
-					if (TextIndent < MarginW)
-					{
-						TextIndent = MarginW;
-					}
-				}
-			}
-		}
-		else
-		{
-			DescRec *dptr;
-			char *tptr;
-
-			dptr = (DescRec *)malloc(sizeof(DescRec));
 			/*
-			 * Check is this is a compact list
+			 * For a compact list we want to stay on the same
+			 * line if there is room and we are the first line
+			 * after a title.
 			 */
-			tptr = ParseMarkTag(mark->start,
-								MT_DESC_LIST, "COMPACT");
-			if (tptr != NULL)
+			if ((DescType->compact)&&(DescType->type == D_TITLE)&&
+				(*x < (TextIndent + (INDENT_SPACES * width))))
 			{
-				free(tptr);
-				dptr->compact = 1;
+				NeedSpace = 0;
 			}
 			else
 			{
-				dptr->compact = 0;
+				ConditionalLineFeed(hw, x, y, 1);
 			}
+
 			/*
-			 * Description list stared after a title needs
-			 * a forced indentation here
+			 * Special hack.  Don't indent again for
+			 * multiple <dd>'s in a row.
 			 */
 			if (DescType->type == D_TITLE)
 			{
 				TextIndent = TextIndent +
 					((INDENT_SPACES + 1) * width);
 			}
-			/*
-			 * Save the old state, and start a new
-			 */
-			dptr->type = D_TITLE;
-			dptr->next = DescType;
-			DescType = dptr;
-		}
-		*x = TextIndent;
-		break;
-	case M_DESC_TITLE:
-		ConditionalLineFeed(hw, x, y, 1);
-		width = hw->html.font->max_bounds.width;
-		/*
-		 * Special hack.  Don't indent again for
-		 * multiple <dt>'s in a row.
-		 */
-		if (DescType->type == D_TEXT)
-		{
-			TextIndent = TextIndent -
-				((INDENT_SPACES + 1) * width);
-			if (TextIndent < MarginW)
+			DescType->type = D_TEXT;
+			*x = TextIndent;
+			break;
+		case M_PREFORMAT:
+			if (mark->is_end)
 			{
-				TextIndent = MarginW;
-			}
-		}
-		DescType->type = D_TITLE;
-		*x = TextIndent;
-		break;
-	case M_DESC_TEXT:
-		width = hw->html.font->max_bounds.width;
-
-		/*
-		 * For a compact list we want to stay on the same
-		 * line if there is room and we are the first line
-		 * after a title.
-		 */
-		if ((DescType->compact)&&(DescType->type == D_TITLE)&&
-			(*x < (TextIndent + (INDENT_SPACES * width))))
-		{
-			NeedSpace = 0;
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 1);
-		}
-
-		/*
-		 * Special hack.  Don't indent again for
-		 * multiple <dd>'s in a row.
-		 */
-		if (DescType->type == D_TITLE)
-		{
-			TextIndent = TextIndent +
-				((INDENT_SPACES + 1) * width);
-		}
-		DescType->type = D_TEXT;
-		*x = TextIndent;
-		break;
-	case M_PREFORMAT:
-		if (mark->is_end)
-		{
-			Preformat = 0;
-			/*
-			 * Properly convert the Linefeed state
-			 * variable from preformat to formatted
-			 * state.
-			 */
-			if (PF_LF_State == 2)
-			{
-				PF_LF_State = 1;
+				Preformat = 0;
+				/*
+				 * Properly convert the Linefeed state
+				 * variable from preformat to formatted
+				 * state.
+				 */
+				if (PF_LF_State == 2)
+				{
+					PF_LF_State = 1;
+				}
+				else
+				{
+					PF_LF_State = 0;
+				}
+				ConditionalLineFeed(hw, x, y, 1);
+				if (saveFont != NULL)
+				{
+					hw->html.font = saveFont;
+					saveFont = NULL;
+				}
+				font = PopFont();
+				NewFont(font);
+				currentFont = font;
+				ConditionalLineFeed(hw, x, y, 2);
 			}
 			else
 			{
-				PF_LF_State = 0;
+				ConditionalLineFeed(hw, x, y, 1);
+				ConditionalLineFeed(hw, x, y, 2);
+				Preformat = 1;
+				PF_LF_State = 2;
+				if (saveFont == NULL)
+				{
+					saveFont = hw->html.font;
+					hw->html.font = hw->html.plain_font;
+				}
+				PushFont(currentFont);
+				font = hw->html.font;
 			}
-			ConditionalLineFeed(hw, x, y, 1);
-			if (saveFont != NULL)
-			{
-				hw->html.font = saveFont;
-				saveFont = NULL;
-			}
-			font = PopFont();
-			NewFont(font);
-			currentFont = font;
-			ConditionalLineFeed(hw, x, y, 2);
-		}
-		else
-		{
-			ConditionalLineFeed(hw, x, y, 1);
-			ConditionalLineFeed(hw, x, y, 2);
-			Preformat = 1;
-			PF_LF_State = 2;
-			if (saveFont == NULL)
-			{
-				saveFont = hw->html.font;
-				hw->html.font = hw->html.plain_font;
-			}
-			PushFont(currentFont);
-			font = hw->html.font;
-		}
-		break;
+			break;
 		/*
 		 * Now with forms, <INDEX> is the same as:
 		 * <FORM>
@@ -4718,127 +4849,127 @@ int *x, *y;
 		 * Also, <INDEX> will take an ACTION tag to specify a
 		 * different URL to submit the query to.
 		 */
-	case M_INDEX:
-		hw->html.is_index = True;
-		/*
-		 * No index inside a form
-		 */
-		if (CurrentForm == NULL)
-		{
-			struct mark_up mark_tmp;
-
+		case M_INDEX:
+			hw->html.is_index = True;
 			/*
-			 * Start the form
+			 * No index inside a form
 			 */
-			ConditionalLineFeed(hw, x, y, 1);
-			ConditionalLineFeed(hw, x, y, 2);
-			CurrentForm = (FormInfo *)malloc(
-				sizeof(FormInfo));
-			CurrentForm->next = NULL;
-			CurrentForm->hw = (Widget)hw;
-			CurrentForm->action = NULL;
-			CurrentForm->action = ParseMarkTag(mark->start,
-											   MT_INDEX, "ACTION");
-			CurrentForm->format = ParseMarkTag(mark->start,
-											   MT_INDEX, "FORMAT");
-			CurrentForm->method = ParseMarkTag(mark->start,
-											   MT_INDEX, "METHOD");
-			CurrentForm->enctype = ParseMarkTag(mark->start,
-												MT_INDEX, "ENCTYPE");
-			CurrentForm->enc_entity = ParseMarkTag(
-				mark->start, MT_INDEX, "ENCENTITY");
-			CurrentForm->start = WidgetId;
-			CurrentForm->end = -1;
+			if (CurrentForm == NULL)
+			{
+				struct mark_up mark_tmp;
 
-			/*
-			 * Horizontal rule
-			 */
-			ConditionalLineFeed(hw, x, y, 1);
-			HRulePlace(hw, x, y, Width);
-			ConditionalLineFeed(hw, x, y, 1);
+				/*
+				 * Start the form
+				 */
+				ConditionalLineFeed(hw, x, y, 1);
+				ConditionalLineFeed(hw, x, y, 2);
+				CurrentForm = (FormInfo *)malloc(
+					sizeof(FormInfo));
+				CurrentForm->next = NULL;
+				CurrentForm->hw = (Widget)hw;
+				CurrentForm->action = NULL;
+				CurrentForm->action = ParseMarkTag(mark->start,
+					MT_INDEX, "ACTION");
+				CurrentForm->format = ParseMarkTag(mark->start,
+					MT_INDEX, "FORMAT");
+                                CurrentForm->method = ParseMarkTag(mark->start,
+                                        MT_INDEX, "METHOD");
+                                CurrentForm->enctype = ParseMarkTag(mark->start,
+                                        MT_INDEX, "ENCTYPE");
+                                CurrentForm->enc_entity = ParseMarkTag(
+					mark->start, MT_INDEX, "ENCENTITY");
+				CurrentForm->start = WidgetId;
+				CurrentForm->end = -1;
 
-			/*
-			 * Text: "This is a searchable index.
-			 *  Enter search keywords: "
-			 */
-			mark_tmp.text = (char *)malloc(
-				strlen("This is a searchable index.  Enter search keywords: ") + 1);
-			strcpy(mark_tmp.text,"This is a searchable index.  Enter search keywords: ");
-			FormatPlace(hw, &mark_tmp, x, y, Width);
+				/*
+				 * Horizontal rule
+				 */
+				ConditionalLineFeed(hw, x, y, 1);
+				HRulePlace(hw, x, y, Width);
+				ConditionalLineFeed(hw, x, y, 1);
 
-			/*
-			 * Fake up the text INPUT tag.
-			 */
-			mark_tmp.start = (char *)malloc(
-				strlen("input SIZE=25 NAME=\"isindex\"") + 1);
-			strcpy(mark_tmp.start,"input SIZE=25 NAME=\"isindex\"");
-			WidgetPlace(hw, &mark_tmp, x, y, Width);
+				/*
+				 * Text: "This is a searchable index.
+				 *  Enter search keywords: "
+				 */
+				mark_tmp.text = (char *)malloc(
+					strlen("This is a searchable index.  Enter search keywords: ") + 1);
+				strcpy(mark_tmp.text,"This is a searchable index.  Enter search keywords: ");
+				FormatPlace(hw, &mark_tmp, x, y, Width);
+
+				/*
+				 * Fake up the text INPUT tag.
+				 */
+				mark_tmp.start = (char *)malloc(
+					strlen("input SIZE=25 NAME=\"isindex\"") + 1);
+				strcpy(mark_tmp.start,"input SIZE=25 NAME=\"isindex\"");
+				WidgetPlace(hw, &mark_tmp, x, y, Width);
 
 #ifdef ISINDEX_SUBMIT
-			/*
-			 * Text: ";<CR> press this button to submit
-			 * the query: "
-			 */
-			mark_tmp.text = (char *)malloc(
-				strlen(";\n press this button to submit the query: ") + 1);
-			strcpy(mark_tmp.text,";\n press this button to submit the query: ");
-			FormatPlace(hw, &mark_tmp, x, y, Width);
+				/*
+				 * Text: ";<CR> press this button to submit
+				 * the query: "
+				 */
+				mark_tmp.text = (char *)malloc(
+					strlen(";\n press this button to submit the query: ") + 1);
+				strcpy(mark_tmp.text,";\n press this button to submit the query: ");
+				FormatPlace(hw, &mark_tmp, x, y, Width);
 
-			/*
-			 * Fake up the submit INPUT tag.
-			 */
-			mark_tmp.start = (char *)malloc(
-				strlen("input TYPE=\"submit\"") + 1);
-			strcpy(mark_tmp.start, "input TYPE=\"submit\"");
-			WidgetPlace(hw, &mark_tmp, x, y, Width);
+				/*
+				 * Fake up the submit INPUT tag.
+				 */
+				mark_tmp.start = (char *)malloc(
+					strlen("input TYPE=\"submit\"") + 1);
+				strcpy(mark_tmp.start, "input TYPE=\"submit\"");
+				WidgetPlace(hw, &mark_tmp, x, y, Width);
 
-			/*
-			 * Text: ".<CR>"
-			 */
-			mark_tmp.text = (char *)malloc(
-				strlen(".\n") + 1);
-			strcpy(mark_tmp.text, ".\n");
-			FormatPlace(hw, &mark_tmp, x, y, Width);
+				/*
+				 * Text: ".<CR>"
+				 */
+				mark_tmp.text = (char *)malloc(
+					strlen(".\n") + 1);
+				strcpy(mark_tmp.text, ".\n");
+				FormatPlace(hw, &mark_tmp, x, y, Width);
 #endif /* ISINDEX_SUBMIT */
 
-			/*
-			 * Horizontal rule
-			 */
+				/*
+				 * Horizontal rule
+				 */
+				ConditionalLineFeed(hw, x, y, 1);
+				HRulePlace(hw, x, y, Width);
+				ConditionalLineFeed(hw, x, y, 1);
+
+				/*
+				 * Close the form
+				 */
+				ConditionalLineFeed(hw, x, y, 1);
+				CurrentForm->end = WidgetId;
+				ConditionalLineFeed(hw, x, y, 2);
+				AddNewForm(hw, CurrentForm);
+				CurrentForm = NULL;
+			}
+			break;
+		case M_HRULE:
 			ConditionalLineFeed(hw, x, y, 1);
 			HRulePlace(hw, x, y, Width);
 			ConditionalLineFeed(hw, x, y, 1);
-
-			/*
-			 * Close the form
-			 */
-			ConditionalLineFeed(hw, x, y, 1);
-			CurrentForm->end = WidgetId;
-			ConditionalLineFeed(hw, x, y, 2);
-			AddNewForm(hw, CurrentForm);
-			CurrentForm = NULL;
-		}
-		break;
-	case M_HRULE:
-		ConditionalLineFeed(hw, x, y, 1);
-		HRulePlace(hw, x, y, Width);
-		ConditionalLineFeed(hw, x, y, 1);
-		break;
-	case M_LINEBREAK:
-		LineFeed(hw, x, y);
-		break;
-	case M_TABLE:
-		if (tableSupportEnabled) {
-			TablePlace(hw, mptr, x, y, Width);
-		}
-		break;
-	default:
-		break;
+			break;
+		case M_LINEBREAK:
+			LineFeed(hw, x, y);
+			break;
+		case M_TABLE:
+			if (tableSupportEnabled) {
+				TablePlace(hw, mptr, x, y, Width);
+			}
+			break;
+		default:
+			break;
 	}
 	if ((font != NULL)&&(font != currentFont))
 	{
 		NewFont(font);
 		currentFont = font;
-	}
+        }
 
 } /* TriggerMarkChanges() */
 
@@ -4865,6 +4996,8 @@ FormatChunk(hw, x, y)
 	 * Format all objects
 	 */
 	mptr = hw->html.html_objects;
+	hw->html.center_tag_depth = 0; /* reset this count */
+	hw->html.para_h_alignment = ALIGN_HORIZ_ANY;
 	Last = NULL;  
 	while (mptr != NULL)
 	{
@@ -4885,6 +5018,15 @@ FormatChunk(hw, x, y)
 			mptr = mptr->next;
 			}
 	}
+/*
+	if (progressive_rendering) {
+		fprintf(stderr, "chunk rendered\n");
+                ScrollWidgets(hw);
+                ViewClearAndRefresh(hw);
+                ViewRedisplay(hw, 0, 0,
+                        hw->html.view_width, hw->html.view_height);
+	}
+*/
 }
 
 
@@ -4906,8 +5048,8 @@ FormatAll(hw, Fwidth)
 #ifndef DISABLE_TRACE
 	if (htmlwTrace) {
 #ifndef VMS
-		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "FormatAll enter (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		gettimeofday(&__Tv, &__Tz);
+		fprintf(stderr, "FormatAll enter (%d.%d)\n", __Tv.tv_sec, __Tv.tv_usec);
 #else
                 fprintf(stderr, "FormatAll enter (%s)\n", asctime(localtime(&clock)));
 #endif
@@ -5122,8 +5264,8 @@ FormatAll(hw, Fwidth)
 #ifndef DISABLE_TRACE
 	if (htmlwTrace) {
 #ifndef VMS
-		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "FormatAll exit (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		gettimeofday(&__Tv, &__Tz);
+		fprintf(stderr, "FormatAll exit (%d.%d)\n", __Tv.tv_sec, __Tv.tv_usec);
 #else
                 fprintf(stderr, "FormatAll exit (%s)\n", asctime(localtime(&clock)));
 #endif
@@ -5145,6 +5287,11 @@ LinefeedRefresh(hw, eptr)
 {
 	int x1, y1;
 	unsigned int width, height;
+
+/*
+fprintf(stderr, "warning: skipping linefeed\n");
+return;
+*/
 
 #ifdef NO_EXTRA_FILLS
 	/*
@@ -5211,6 +5358,14 @@ LinefeedRefresh(hw, eptr)
 		XSetForeground(XtDisplay(hw), hw->html.drawGC, eptr->bg);
 	}
 
+	if (eptr->x_offset) {
+		x1 += eptr->x_offset;
+		width -= eptr->x_offset;
+		if (width < 1) {
+			return;
+		}
+	}
+
 	/* Don't draw out past the end of the text if selecting */
 	if (eptr->selected == False) {
 		if (hw->html.bg_image) {
@@ -5275,13 +5430,13 @@ PartialRefresh(hw, eptr, start_pos, end_pos, fg, bg)
 		XTextExtents(eptr->font, (char *)eptr->edata,
 			start_pos, &dir, &nascent, &descent, &all);
 #endif /* ASSUME_FIXED_WIDTH_PRE */
-		x = eptr->x + all.width;
+		x = eptr->x + all.width + eptr->x_offset;
 		tdata = (char *)(eptr->edata + start_pos);
 		partial = 1;
 	}
 	else
 	{
-		x = eptr->x;
+		x = eptr->x + eptr->x_offset;
 		tdata = (char *)eptr->edata;
 	}
 
@@ -5299,6 +5454,7 @@ PartialRefresh(hw, eptr, start_pos, end_pos, fg, bg)
 
 	x = x - hw->html.scroll_x;
 	y = y - hw->html.scroll_y;
+
 
 #ifndef NO_EXTRA_FILLS
 	{
@@ -5355,6 +5511,7 @@ PartialRefresh(hw, eptr, start_pos, end_pos, fg, bg)
 				   (unsigned int)all.width, (unsigned int)height);
 		}
 		width = all.width;
+
 	}
 #endif /* NO_EXTRA_FILLS */
 
@@ -5578,7 +5735,7 @@ BulletRefresh(hw, eptr)
 		line_height = eptr->font->max_bounds.ascent +
 			eptr->font->max_bounds.descent;
 	}
-	x1 = eptr->x;
+	x1 = eptr->x + eptr->x_offset;
 	y1 = eptr->y + eptr->y_offset + (line_height / 2) - (width / 4);
 	x1 = x1 - hw->html.scroll_x;
 	y1 = y1 - hw->html.scroll_y;
@@ -5701,7 +5858,13 @@ HRuleRefresh(hw, eptr)
 #endif
 }
 
+void
+IndentRefresh(hw, width)
+	HTMLWidget hw;
+	int width;
+{
 
+}
 /*
  * Redraw a formatted image element.
  * The color of the image border reflects whether it is an active anchor
@@ -5723,7 +5886,7 @@ XGCValues values;
 	{
 		int x, y, extra;
 
-		x = eptr->x;
+		x = eptr->x + eptr->x_offset;
 		y = eptr->y + eptr->y_offset;
 
 		if ((hw->html.border_images == True)||
@@ -5974,6 +6137,7 @@ RefreshTextRange(hw, start, end)
 
 /*
  * Refresh all elements on a single line into the widget's window
+ * This is our "reflow"
  */
 void
 PlaceLine(hw, line)
@@ -5982,16 +6146,97 @@ PlaceLine(hw, line)
 {
 	struct ele_rec *eptr;
 	XGCValues values;
+	int cum_width;
+	int target_offset;
+	int last_h_alignment;
+	int pwidth;
 
 	/*
 	 * Item list for this line
 	 */
 	eptr = hw->html.line_array[line];
 
+	/*
+	 * Figure out how this line should be, er, aligned horizontally.
+	 * If we are centered or right justified, we need to do additional
+	 * work before we can display this line.
+	 */
+	cum_width = 0;
+	if (!classic_renderer) {
+		/* Make sure our line agrees on layout. Right now, we
+		   can't handle the case of multiple objects on the line
+		   being aligned differently. Future reflow case? */
+		last_h_alignment = -1;
+#ifdef LAYOUT_DEBUG
+		fprintf(stderr, "line layout: ");
+#endif
+		while ((eptr != NULL)&&(eptr->line_number == (line + 1))) {
+		 /* Optimization: compute our cumulative width at the same
+		    time. We throw it away if we don't need it. */
+#ifdef LAYOUT_DEBUG
+			fprintf(stderr, "%i %i - ", last_h_alignment,
+				eptr->h_alignment);
+#endif
+			eptr->x_offset = 0;
+			if (eptr->type == E_IMAGE &&
+				eptr->pic_data != NULL) {
+				cum_width += eptr->pic_data->width +
+					eptr->bwidth +
+					eptr->bwidth;
+			} else {
+				cum_width += eptr->width;
+			}
+			if (last_h_alignment == -1) {
+				last_h_alignment = eptr->h_alignment;
+				eptr = eptr->next;
+				continue;
+			}
+			if (last_h_alignment != eptr->h_alignment) {
+				last_h_alignment = -1;
+#ifdef LAYOUT_DEBUG
+				fprintf(stderr, "XXX %i", eptr->h_alignment);
+#endif
+				break;
+			}
+			eptr = eptr->next;
+		}
+		eptr = hw->html.line_array[line];
+		target_offset = 0;
+		if (last_h_alignment != -1 && last_h_alignment != ALIGN_LEFT) {
+			/* We agree it should be something different. Now we
+			   need to know the width of this line. */
+#ifdef LAYOUT_DEBUG
+			fprintf(stderr, " - width: %i\n", cum_width);
+#endif
+			pwidth = hw->html.view_width - hw->html.margin_width ;
+			if (last_h_alignment == ALIGN_CENTER) {
+				/* Our page width is view width - margin. */
+				if (pwidth > cum_width && cum_width > 0)
+					target_offset =
+					(pwidth - cum_width) / 2;
+			}
+			if (last_h_alignment == ALIGN_RIGHT) {
+				if (pwidth > cum_width && cum_width > 0)
+					target_offset = pwidth - cum_width;
+			}
+			while ((eptr != NULL)&&(eptr->line_number
+					== (line + 1))) {
+				eptr->x_offset = target_offset;
+				eptr = eptr->next;
+			}
+			eptr = hw->html.line_array[line];
+		} else {
+#ifdef LAYOUT_DEBUG
+			fprintf(stderr, " left align\n");
+#endif
+		}
+	}
+
 	while ((eptr != NULL)&&(eptr->line_number == (line + 1)))
 	{
 		switch(eptr->type)
 		{
+/* this is the dispatch for types of tags (see HTMLparse.c for HTMLParse) */
 			case E_TEXT:
 			        TextRefresh(hw, eptr,
 					    0, (eptr->edata_len - 2));
@@ -6219,11 +6464,11 @@ LocateElement(hw, x, y, pos)
 			int dir, ascent, descent;
 			XCharStruct all;
 
-			tx1 = eptr->x;
+			tx1 = eptr->x + eptr->x_offset;
 			XTextExtents(eptr->font, (char *)eptr->edata,
 					eptr->edata_len - 1, &dir,
 					&ascent, &descent, &all);
-			tx2 = eptr->x + all.width;
+			tx2 = eptr->x + all.width + eptr->x_offset;
 			if ((x >= tx1)&&(x <= tx2)&&(y >= ty1)&&(y <= ty2))
 			{
 				rptr = eptr;
@@ -6232,8 +6477,8 @@ LocateElement(hw, x, y, pos)
 		}
 		else if ((eptr->type == E_IMAGE)&&(eptr->pic_data != NULL))
 		{
-			tx1 = eptr->x;
-			tx2 = eptr->x + eptr->pic_data->width;
+			tx1 = eptr->x + eptr->x_offset;
+			tx2 = eptr->x + eptr->pic_data->width + eptr->x_offset;
 			if ((x >= tx1)&&(x <= tx2)&&(y >= ty1)&&(y <= ty2))
 			{
 				rptr = eptr;
@@ -6242,7 +6487,7 @@ LocateElement(hw, x, y, pos)
 		}
 		else if (eptr->type == E_LINEFEED)
 		{
-			tx1 = eptr->x;
+			tx1 = eptr->x + eptr->x_offset;
 			if ((x >= tx1)&&(y >= ty1)&&(y <= ty2))
 			{
 				rptr = eptr;
@@ -6258,7 +6503,7 @@ LocateElement(hw, x, y, pos)
 				int tmpy;
 
 				tmpy = eptr->next->y + eptr->next->line_height;
-				tx2 = eptr->next->x;
+				tx2 = eptr->next->x + eptr->x_offset;
 				if ((x < tx2)&&(y >= ty2)&&(y <= tmpy))
 				{
 					rptr = eptr;
@@ -6284,14 +6529,15 @@ LocateElement(hw, x, y, pos)
 		 * always be <= to this, but just in case, start at the end
 		 * of the string if it is not.
 		 */
-		epos = ((x - rptr->x) / rptr->font->max_bounds.width) + 1;
+		epos = ((x - rptr->x - rptr->x_offset) /
+			rptr->font->max_bounds.width) + 1;
 		if (epos >= rptr->edata_len - 1)
 		{
 			epos = rptr->edata_len - 2;
 		}
 		XTextExtents(rptr->font, (char *)rptr->edata,
 				(epos + 1), &dir, &ascent, &descent, &all);
-		if (x > (int)(rptr->x + all.width))
+		if (x > (int)(rptr->x + all.width + rptr->x_offset))
 		{
 			epos = rptr->edata_len - 3;
 		}
@@ -6304,7 +6550,7 @@ LocateElement(hw, x, y, pos)
 		{
 			XTextExtents(rptr->font, (char *)rptr->edata,
 				(epos + 1), &dir, &ascent, &descent, &all);
-			if ((int)(rptr->x + all.width) <= x)
+			if ((int)(rptr->x + all.width + rptr->x_offset) <= x)
 			{
 				break;
 			}

@@ -166,7 +166,7 @@ struct pixload_info {
     {mag_20_xpm,&IconsTom[19],0},
     {mag_21_xpm,&IconsTom[20],0},
 
-// SAM    EASTER_ARRAY
+    EASTER_ARRAY
 
     {unlock_none_xpm,&securityNone,0},
     {unlock_unknown_xpm,&securityUnknown,0},

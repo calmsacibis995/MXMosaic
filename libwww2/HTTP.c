@@ -6,8 +6,8 @@
 
 #define HTTP_VERSION	"HTTP/1.0"
 
-#define INIT_LINE_SIZE		1024	/* Start with line buffer this big */
-#define LINE_EXTEND_THRESH	256	/* Minimum read size */
+#define INIT_LINE_SIZE		16384	/* Start with line buffer this big */
+#define LINE_EXTEND_THRESH	1024	/* Minimum read size */
 #define VERSION_LENGTH 		20	/* for returned protocol version */
 
 #include "HTParse.h"
@@ -127,6 +127,8 @@ PUBLIC int HTLoadHTTP ARGS4 (
   int i;
   int keepingalive = 0;
   char *p;
+
+  int http11; /* CK */
 
 /*SWP*/
   int statusError=0;
@@ -262,9 +264,15 @@ PUBLIC int HTLoadHTTP ARGS4 (
     /*
      * For a gateway, the beginning '/' on the request must
      * be stripped before appending to the gateway address.
+fixed for HTTP proxies -- ck
      */
     if ((using_gateway)||(using_proxy)) {
         strcat(command, p1+1);
+/*
+	strcat(command, arg);
+	strcat(command, "http:");
+	strcat(command, p1);
+*/
     }
     else
         strcat(command, p1);
@@ -280,13 +288,8 @@ PUBLIC int HTLoadHTTP ARGS4 (
 
   if (extensions) 
     {
-#ifdef SAM_NOT_YET
-		/* SAM This produces an absolutely huge Accept: line.  While
-		   there is probably a better way to turn this off, just
-		   compiling it out works for now.
-		*/
       int n, i;
-
+      
       if (!HTPresentations) HTFormatInit();
       n = HTList_count(HTPresentations);
 
@@ -346,7 +349,6 @@ PUBLIC int HTLoadHTTP ARGS4 (
       else { /* No accept stuff...get rid of "Accept:" */
 	begin_ptr='\0';
       }
-#endif
 
       /* if reloading, send no-cache pragma to proxy servers. --swp */
       /* original patch from Ari L. <luotonen@dxcern.cern.ch> */
@@ -580,7 +582,7 @@ PUBLIC int HTLoadHTTP ARGS4 (
             HTProgress ("Retrying as HTTP0 request.");
 */
             NETCLOSE(s);
-// SAM            extensions = NO;
+            extensions = NO;
             already_retrying = 1;
             goto try_again;
           }
@@ -755,6 +757,8 @@ PUBLIC int HTLoadHTTP ARGS4 (
 	/*SWP*/
 	statusError=0;
 
+    http11 = 0;
+
     server_version[0] = 0;
     
     fields = sscanf(line_buffer, "%20s %d",
@@ -789,6 +793,11 @@ PUBLIC int HTLoadHTTP ARGS4 (
       } 
     else 
       {
+
+	/* Detect HTTP/1.1 responses even if we get them in error. */
+	if (server_version[7] == '1') {
+		http11 = 1;
+	}
         /* Decode full HTTP response */
         format_in = HTAtom_for("www/mime");
         /* We set start_of_data to "" when !eol here because there
@@ -806,6 +815,7 @@ PUBLIC int HTLoadHTTP ARGS4 (
         switch (server_status / 100) 
           {
           case 3:		/* Various forms of redirection */
+/* SOMEDAY: Implement 304 */
             /* We now support this in the parser, at least. */
             doing_redirect = 1;
             break;
@@ -911,6 +921,8 @@ PUBLIC int HTLoadHTTP ARGS4 (
 
   if (!return_nothing)
     {
+	int adv; /* needed for unofficial support below */
+
 #ifndef DISABLE_TRACE
       if (www2Trace)
         fprintf (stderr, "HTTP: Doing put_block, '%s'\n", start_of_data);
@@ -931,13 +943,22 @@ PUBLIC int HTLoadHTTP ARGS4 (
 #endif
 	}
 */
-		if(*p=='K' && !strncmp("Keep-Alive:",p,11)){
+		/* This doesn't work right yet. */
+		adv = 0;
+		if(
+/*
+			http11 ||
+		   (*p=='K' && (adv=10) && !strncasecmp("Keep-Alive:",p,11)) ||
+		   (*p=='C' && (adv=21) &&
+				!strncasecmp("Connection: Keep-Alive",p,22)) ||
+*/
+			0) {
 #ifndef DISABLE_TRACE
 			if (www2Trace)
 				fprintf (stderr, "HTTP: Server Agrees to Keep-Alive\n");
 #endif
 			lsocket = s;
-			p+=10;
+			p+=adv;
 		}
 	}
 

@@ -68,7 +68,7 @@ extern Pixmap *IconPixSmall;
 
 /*SWP*/
 Pixmap *tmp_pix=NULL;
-// SAM EASTER_EXTERNS
+EASTER_EXTERNS
 extern int cci_docommand;
 #define __MAX_HOME_LEN__ 256
 #define __SRC__
@@ -358,7 +358,7 @@ static char *doit (char *url, char **texthead)
 		set_pref(ePIX_COUNT, (void *)&tmp);
 		XmxApplyPixmapToLabelWidget(win->logo, IconPix[0]);
 	}
-// SAM	EASTER
+	EASTER
   }
 
   XmxApplyPixmapToLabelWidget(win->logo, IconPix[0]);
@@ -1287,11 +1287,11 @@ FILE *fp;
 char fname[BUFSIZ],buf[512];
 char *homedir,*ptr;
 
-	if (get_home(&homedir)!=0 || !homedir) {
+	if (get_mosaic_home(&homedir)!=0 || !homedir) {
 		fprintf(stderr,"home: Could not get your home directory.\n");
 		return;
 	}
-	sprintf(fname,"%s/.mosaic/spoof-agents",homedir); // SAM
+	sprintf(fname,"%s/mosaic-spoof-agents",homedir);
 	free(homedir);
 
 	if (!(fp=fopen(fname,"r"))) {

@@ -52,8 +52,8 @@
  * mosaic-x@ncsa.uiuc.edu.                                                  *
  ****************************************************************************/
 
-#ifdef SAM_NO
-#define COMMENT_CARD_FILENAME ".mosaic-cc-"
+
+#define COMMENT_CARD_FILENAME "mosaic-cc-"
 #define COMMENT_TIME 5
 
 #define MO_COMMENT_OS "Not Supported" /**/
@@ -67,6 +67,7 @@
 #ifndef _COMMENT_H
 #define _COMMENT_H
 
+#ifdef COMMENT_C
 char *comment_card_html_top= \
 "<title>\n" \
 "	Comment Card for Mosaic 2.6\n" \
@@ -293,7 +294,7 @@ char *comment_card_html_bot= \
 "\n" \
 "</form>\n" \
 "\n";
+#endif /* COMMENT_C */
 
 #endif
 
-#endif // SAM_NO

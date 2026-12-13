@@ -4,7 +4,11 @@
 
 ##
 ## Scott Powers
+## Cameron Kaiser
+## and a cast of probably two or three people
 ##
+
+CKVERS=27ck13
 
 all: dev_$(DEV_ARCH)
 
@@ -13,15 +17,24 @@ help: dev_
 dev_::
 	@echo "You must specify one of the following or set the environment variable"
 	@echo "[DEV_ARCH] to one of the following:"
+	@echo "-- CURRENTLY SUPPORTED --"
+	@echo "  linux -- Linux 4.x or 5.x, shared libraries"
+	@echo "  macos -- 64-bit macOS x86_64 with homebrew"
+	@echo "  ppcmt -- PowerPC running Power MachTen 4.1.4 or higher"
+	@echo "  osx -- 32-bit Mac OS X 10.4+ PPC OR x86 (earlier possible but unsupported)"
+	@echo "-- USE SOMETHING ELSE UNLESS YOU KNOW WHAT YOU'RE DOING --"
+	@echo "  uosx -- Universal Binary Mac OS X 10.4+"
+	@echo "-- ARCHIVAL (AT YOUR OWN RISK) --"
 	@echo "  alpha -- DEC Alpha AXP running OSF/1"
 	@echo "  bsdi -- x86 running BSDI BSD/OS 2.1"
 	@echo "  dec -- DEC 2100 running Ultrix 4.3"
 	@echo "  hp -- HP 9000/735 running HP-UX A.09.01"
 	@echo "  ibm -- IBM RS6000 running AIX 4.4 BSD"
-	@echo "  indy -- SGI Indy running IRIX 5.3"
-	@echo "  linux -- x86 running Linux 1.2.13 DYNAMIC"
-	@echo "  linux-static -- x86 running Linux 1.2.13 ALL STATIC"
-	@echo "  linux-static-motif -- x86 running Linux 1.2.13 STATIC MOTIF"
+	@echo "  indy -- SGI running IRIX 5.3 and up with MIPSPro 7.x"
+	@echo "  linux1 -- x86 running Linux 1.2.13 DYNAMIC"
+	@echo "  linux1-static -- x86 running Linux 1.2.13 ALL STATIC"
+	@echo "  linux1-static-motif -- x86 running Linux 1.2.13 STATIC MOTIF"
+	@echo "  linux2 -- Linux 2.x+"
 	@echo "  sco -- x86 running SCO System V 3.2"
 	@echo "  sgi -- SGI Iris running IRIS 4.0.2"
 	@echo "  solaris-23 -- SPARCstation 20 running Solaris 2.3"
@@ -31,11 +44,11 @@ dev_::
 	@echo "  sun-lresolv -- SPARCserver 690MP running SunOS 4.1.3"
 	@echo " "
 	@echo "To make a Purify or Quantify version of Mosaic, put a 'p_' or"
-	@echo "  'q_' in front of the platform."
+	@echo "  'q_' in front of the platform. (NOT SUPPORTED EITHER)"
 	@echo "If your OS is not listed, you will need to copy one of the"
 	@echo "  the Makefiles.OS in the 'makefiles' directory, edit it for"
 	@echo "  your system, edit this Makefile to add your system, compile,"
-	@echo "  and send in your changes to: mosaic-x@ncsa.uiuc.edu."
+	@echo "  and send in your changes to: ckaiser@floodgap.com."
 
 purifyd:
 	$(MAKE) p_$(DEV_ARCH)
@@ -46,6 +59,50 @@ quantifyd:
 rm_and_touch:
 	@rm -f config.h
 	@touch config.h
+
+####### THESE ARE THE SUPPORTED TARGETS! #######
+
+dev_uosx: rm_and_touch uosx
+uosx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.uosx DEV_ARCH=uosx
+p_uosx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.uosx purifyd DEV_ARCH=uosx
+q_uosx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.uosx quantifyd DEV_ARCH=uosx
+
+dev_osx: rm_and_touch osx
+osx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.osx DEV_ARCH=osx
+p_osx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.osx purifyd DEV_ARCH=osx
+q_osx: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.osx quantifyd DEV_ARCH=osx
+
+dev_macos: rm_and_touch macos
+macos: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.macos DEV_ARCH=macos
+p_macos: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.macos purifyd DEV_ARCH=macos
+q_macos: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.osx quantifyd DEV_ARCH=macos
+
+dev_ppcmt: rm_and_touch ppcmt
+ppcmt: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.ppcmt DEV_ARCH=ppcmt
+p_ppcmt: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.ppcmt purifyd DEV_ARCH=ppcmt
+q_ppcmt: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.ppcmt quantifyd DEV_ARCH=ppcmt
+
+dev_linux: rm_and_touch linux
+linux: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux DEV_ARCH=linux
+p_linux: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux purifyd DEV_ARCH=linux
+q_linux: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux quantifyd DEV_ARCH=linux
+
+####### THESE ARE NOT! #######
 
 dev_alpha: rm_and_touch alpha
 alpha: rm_and_touch
@@ -95,29 +152,37 @@ p_indy: rm_and_touch
 q_indy: rm_and_touch
 	$(MAKE) -f makefiles/Makefile.indy quantifyd DEV_ARCH=indy
 
-dev_linux: rm_and_touch linux
-linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux DEV_ARCH=linux
-p_linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux purifyd DEV_ARCH=linux
-q_linux: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux quantifyd DEV_ARCH=linux
+dev_linux2: rm_and_touch linux
+linux2: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux2 DEV_ARCH=linux
+p_linux2: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux2 purifyd DEV_ARCH=linux
+q_linux2: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux2 quantifyd DEV_ARCH=linux
 
-dev_linux_static: rm_and_touch linux_static
-linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux staticd DEV_ARCH=linux
-p_linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux p_staticd DEV_ARCH=linux
-q_linux_static: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux q_staticd DEV_ARCH=linux
+dev_linux1: rm_and_touch linux1
+linux1: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 DEV_ARCH=linux
+p_linux1: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 purifyd DEV_ARCH=linux
+q_linux1: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 quantifyd DEV_ARCH=linux
 
-dev_linux_static_motif: rm_and_touch linux_static_motif
-linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux static_motifd DEV_ARCH=linux
-p_linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux p_static_motifd DEV_ARCH=linux
-q_linux_static_motif: rm_and_touch
-	$(MAKE) -f makefiles/Makefile.linux q_static_motifd DEV_ARCH=linux
+dev_linux1_static: rm_and_touch linux1_static
+linux1_static: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 staticd DEV_ARCH=linux
+p_linux1_static: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 p_staticd DEV_ARCH=linux
+q_linux1_static: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 q_staticd DEV_ARCH=linux
+
+dev_linux1_static_motif: rm_and_touch linux1_static_motif
+linux1_static_motif: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 static_motifd DEV_ARCH=linux
+p_linux1_static_motif: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 p_static_motifd DEV_ARCH=linux
+q_linux1_static_motif: rm_and_touch
+	$(MAKE) -f makefiles/Makefile.linux1 q_static_motifd DEV_ARCH=linux
 
 dev_sco: rm_and_touch sco
 sco: rm_and_touch
@@ -176,11 +241,20 @@ q_sun-lresolv: rm_and_touch
 	$(MAKE) -f makefiles/Makefile.sun-lresolv quantifyd DEV_ARCH=sun-lresolv
 
 clean:
-	cd libXmx; $(MAKE) clean
-	cd libdtm; $(MAKE) clean
-	cd libhtmlw; $(MAKE) clean
-	cd libnet; $(MAKE) clean
-	cd libnut; $(MAKE) clean
-	cd libwww2; $(MAKE) clean
+	cd libXmx; $(MAKE) clean || echo 'never mind'
+	cd libdtm; $(MAKE) clean || echo 'never mind'
+	cd libhtmlw; $(MAKE) clean || echo 'never mind'
+	cd libnet; $(MAKE) clean || echo 'never mind'
+	cd libnut; $(MAKE) clean || echo 'never mind'
+	cd libwww2; $(MAKE) clean || echo 'never mind'
 	cd src; $(MAKE) clean MOSAIC="Mosaic"
+	rm -f motifmaclauncher/mosaic-mml motifmaclauncher/mosaic-mml-wtf
+	rm -rf motifmaclauncher/build
 	@echo "Done cleaning..."
+
+dist: clean targz
+
+# don't use mv, it doesn't preserve the selinux bits
+targz:
+	cd .. ; rm -f mosaic$(CKVERS).tar* ; tar cvf mosaic$(CKVERS).tar mosaic-ck ; gzip mosaic$(CKVERS).tar ; cp mosaic$(CKVERS).tar.gz ~/public_html/arc
+

@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C)2009, 2010 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -131,16 +133,16 @@ static XtResource resources[] = {
 #endif /* not _AIX */
   { "globalHistoryFile", "GlobalHistoryFile", XtRString, 
       sizeof (char *),
-	offset (global_history_file), XtRString, ".mosaic/global-history" }, // SAM
+      offset (global_history_file), XtRString, "mosaic-global-history" },
   { "historyFile", "HistoryFile", XtRString, 
       sizeof (char *),
-	offset (history_file), XtRString, ".mosaic/x-history" }, // SAM
+      offset (history_file), XtRString, "mosaic-x-history" },
   { "defaultHotlistFile", "DefaultHotlistFile", XtRString, 
       sizeof (char *),
-	offset (default_hotlist_file), XtRString, ".mosaic/hotlist-default" }, // SAM
+      offset (default_hotlist_file), XtRString, "mosaic-hotlist-default" },
   { "defaultHotFile", "DefaultHotFile", XtRString, 
       sizeof (char *),
-	offset (default_hot_file), XtRString, ".mosaic/hot.html" }, // SAM
+      offset (default_hot_file), XtRString, "mosaic-hot.html" },
   { "addHotlistAddsRBM", "AddHotlistAddsRBM", XtRBoolean, sizeof (Boolean),
       offset (addHotlistAddsRBM), XtRString, "True" },
   { "addRBMAddsRBM", "AddRBMAddsRBM", XtRBoolean, sizeof (Boolean),
@@ -148,7 +150,7 @@ static XtResource resources[] = {
   { "personalAnnotationDirectory", "PersonalAnnotationDirectory", XtRString, 
       sizeof (char *),
       offset (private_annotation_directory), XtRString, 
-	".mosaic/personal-annotations" }, // SAM
+      "mosaic-personal-annotations" },
   /* Whether selections should be fancy, by default. */
   { "fancySelections", "FancySelections", XtRBoolean,
       sizeof (Boolean), offset (default_fancy_selections), 
@@ -263,7 +265,7 @@ static XtResource resources[] = {
 
   { "documentsMenuSpecfile", "DocumentsMenuSpecfile", XtRString, sizeof (char *),
       offset (documents_menu_specfile), XtRString, 
-      "/usr/local/lib/mosaic/documents.menu" },
+      "~/documents.menu" },
 
   { "reloadReloadsImages", "ReloadReloadsImages", XtRBoolean, sizeof (Boolean),
       offset (reload_reloads_images), XtRString, "False" },
@@ -279,6 +281,7 @@ static XtResource resources[] = {
 /*SWP*/
   { "enableTables", "EnableTables", XtRBoolean, sizeof(Boolean),
       offset(enable_tables), XtRString, "False"},
+
   { "disableMiddleButton", "DisableMiddleButton", XtRBoolean, sizeof(Boolean),
       offset(disableMiddleButton), XtRString, "False"},
 
@@ -371,8 +374,14 @@ static XtResource resources[] = {
   { "splashScreen", "SplashScreen", XtRBoolean, sizeof (Boolean),
       offset (splashScreen), XtRString, "True" },
 
+/* Customizations for Mosaic-CK */
   { "imageViewInternal", "ImageViewInternal", XtRBoolean, sizeof (Boolean),
-      offset (imageViewInternal), XtRString, "False" },
+      offset (imageViewInternal), XtRString, "True" },
+  { "progressiveRendering", "ProgressiveRendering", XtRBoolean,
+	sizeof (Boolean),
+      offset (progressiveRendering), XtRString, "True" },
+  { "classicRenderer", "ClassicRenderer", XtRBoolean, sizeof (Boolean),
+      offset (classicRenderer), XtRString, "False" }, 
 
   { "urlExpired", "UrlExpired", XtRInt, sizeof (int),
       offset (urlExpired), XtRString, "30" },
@@ -477,11 +486,11 @@ static XtResource resources[] = {
 
   { "proxySpecfile", "ProxySpecfile", XtRString, sizeof (char *),
       offset (proxy_specfile), XtRString, 
-      "/usr/local/lib/mosaic/proxy" },
+      "~/proxy" },
 
   { "noproxySpecfile", "NoproxySpecfile", XtRString, sizeof (char *),
       offset (noproxy_specfile), XtRString, 
-      "/usr/local/lib/mosaic/no_proxy" },
+      "~/no_proxy" },
   
   { "useScreenGamma", "UseScreenGamma", XtRBoolean, sizeof (Boolean),
       offset (useScreenGamma), XtRString, "False" },
@@ -612,8 +621,8 @@ static String color_resources[] = {
   "*XmMenuShell*XmToggleButtonGadget*fontList: -*-helvetica-bold-o-normal-*-14-*-iso8859-1",
   "*pulldownmenu*fontList:	-*-helvetica-bold-o-normal-*-14-*-iso8859-1",
   "*XmList*fontList:	-*-helvetica-medium-r-normal-*-14-*-iso8859-1",
-  "*XmText.fontList:      -*-lucidatypewriter-medium-r-normal-*-14-*-iso8859-1",
-  "*XmTextField.fontList: -*-lucidatypewriter-medium-r-normal-*-14-*-iso8859-1",
+  "*XmText.fontList:      -*-lucidatypewriter-medium-r-normal-*-11-*-iso8859-1",
+  "*XmTextField.fontList: -*-lucidatypewriter-medium-r-normal-*-11-*-iso8859-1",
   
   "*optionmenu*marginHeight: 	0",
   "*optionmenu*marginTop: 		5",
@@ -655,23 +664,23 @@ static String color_resources[] = {
   /* "*geometry:                           +400+200", */
   /*  "*keyboardFocusPolicy:                pointer",*/
   
-  "*TitleFont: -adobe-times-bold-r-normal-*-24-*-*-*-*-*-iso8859-1",
+  "*TitleFont: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
   "*Font: -adobe-times-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*ItalicFont: -adobe-times-medium-i-normal-*-17-*-*-*-*-*-iso8859-1",
   "*BoldFont: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*FixedFont: -adobe-courier-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
-  "*Header1Font: -adobe-times-bold-r-normal-*-24-*-*-*-*-*-iso8859-1",
-  "*Header2Font: -adobe-times-bold-r-normal-*-18-*-*-*-*-*-iso8859-1",
+  "*Header1Font: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
+  "*Header2Font: -adobe-times-bold-r-normal-*-20-*-*-*-*-*-iso8859-1",
   "*Header3Font: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*Header4Font: -adobe-times-bold-r-normal-*-14-*-*-*-*-*-iso8859-1",
-  "*Header5Font: -adobe-times-bold-r-normal-*-12-*-*-*-*-*-iso8859-1",
-  "*Header6Font: -adobe-times-bold-r-normal-*-10-*-*-*-*-*-iso8859-1",
+  "*Header5Font: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*Header6Font: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
   "*AddressFont: -adobe-times-medium-i-normal-*-17-*-*-*-*-*-iso8859-1",
   "*PlainFont: -adobe-courier-medium-r-normal-*-14-*-*-*-*-*-iso8859-1",
-  "*ListingFont: -adobe-courier-medium-r-normal-*-12-*-*-*-*-*-iso8859-1",
-  "*SupSubFont: -adobe-times-medium-r-normal-*-10-*-*-*-*-*-iso8859-1",
+  "*ListingFont: -adobe-courier-medium-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*SupSubFont: -adobe-times-medium-r-normal-*-11-*-*-*-*-*-iso8859-1",
   "*MeterFont: -adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*",
-  "*ToolbarFont: -adobe-times-bold-r-normal-*-12-*-*-*-*-*-iso8859-1",
+  "*ToolbarFont: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
   "*AnchorUnderlines:                   1",
   "*VisitedAnchorUnderlines:            1",
   "*DashedVisitedAnchorUnderlines:      True",
@@ -813,12 +822,13 @@ static String mono_resources[] = {
   /* "*geometry:                           +400+200", */
   /*   "*keyboardFocusPolicy:                pointer", */
 
-  "*TitleFont: -adobe-times-bold-r-normal-*-24-*-*-*-*-*-iso8859-1",
+/*
+  "*TitleFont: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
   "*Font: -adobe-times-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*ItalicFont: -adobe-times-medium-i-normal-*-17-*-*-*-*-*-iso8859-1",
   "*BoldFont: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*FixedFont: -adobe-courier-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
-  "*Header1Font: -adobe-times-bold-r-normal-*-24-*-*-*-*-*-iso8859-1",
+  "*Header1Font: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
   "*Header2Font: -adobe-times-bold-r-normal-*-18-*-*-*-*-*-iso8859-1",
   "*Header3Font: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
   "*Header4Font: -adobe-times-bold-r-normal-*-14-*-*-*-*-*-iso8859-1",
@@ -830,6 +840,24 @@ static String mono_resources[] = {
   "*SupSubFont: -adobe-courier-medium-r-normal-*-10-*-*-*-*-*-iso8859-1",
   "*MeterFont: -adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*",
   "*ToolbarFont: -adobe-times-bold-r-normal-*-12-*-*-*-*-*-iso8859-1",
+*/
+  "*TitleFont: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
+  "*Font: -adobe-times-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*ItalicFont: -adobe-times-medium-i-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*BoldFont: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*FixedFont: -adobe-courier-medium-r-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*Header1Font: -adobe-times-bold-r-normal-*-25-*-*-*-*-*-iso8859-1",
+  "*Header2Font: -adobe-times-bold-r-normal-*-20-*-*-*-*-*-iso8859-1",
+  "*Header3Font: -adobe-times-bold-r-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*Header4Font: -adobe-times-bold-r-normal-*-14-*-*-*-*-*-iso8859-1",
+  "*Header5Font: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*Header6Font: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*AddressFont: -adobe-times-medium-i-normal-*-17-*-*-*-*-*-iso8859-1",
+  "*PlainFont: -adobe-courier-medium-r-normal-*-14-*-*-*-*-*-iso8859-1",
+  "*ListingFont: -adobe-courier-medium-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*SupSubFont: -adobe-times-medium-r-normal-*-11-*-*-*-*-*-iso8859-1",
+  "*MeterFont: -adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*",
+  "*ToolbarFont: -adobe-times-bold-r-normal-*-11-*-*-*-*-*-iso8859-1",
 
   "*Foreground:                         black",
   "*Background:                         white",

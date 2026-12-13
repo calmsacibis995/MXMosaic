@@ -1,3 +1,93 @@
+**** READ ME ****
+You must have libz 1.2.3+ (prerequisite for libpng), libjpeg 6b and libpng
+1.2.35+ installed. You must also have Motif of some kind; see below.
+
+As of 2.7ck9, the only targets supported are
+
+	make ppcmt
+		Power MachTen (needs 256MB RAM; see doc page for smaller)
+		Motif is included with Power MachTen.
+
+		Install zlib to /usr(/lib)
+		Install libjpeg to /opt(/lib)
+		Install libpng to /opt(/lib)
+		STATICALLY LINKED ONLY!
+		If you don't know how to do this, see
+			http://www.floodgap.com/retrotech/machten/base.html
+
+		If it bugs out during compilation, rebuild from scratch with
+		a full make clean, or you might get linking errors. Ah, good
+		old buggy MachTen :) one day I will fix you and we will
+		have glorious fun together then.
+
+	make osx
+		>>>> This is what most Mac OS X users will want <<<<
+
+		Mac OS X (officially 10.4+ but may work as early as 10.2) and
+		builds a partially statically linked binary.
+		Not tested on Snot Retard 10.6 but probably works there too.
+		(Damn you Apple for killing PowerPC!)
+
+		Requires OpenMotif 2.1.31 or higher. Download from
+		http://www.ist-inc.com/DOWNLOADS/motif_download.html and
+		install to /usr/OpenMotif (the default).
+		Hasn't been tried against the other various versions of
+		Motif. Let me know how that works out for you.
+
+		Install libz, libpng and libjpeg to /usr/local(/lib)
+		The .a's, not the dynamic/shlibs! IF YOU DON'T HAVE THEM,
+		YOU NEED TO BUILD THEM!
+	make uosx
+		Same, but makes a Universal Binary. This REQUIRES that your
+		static libraries be compiled universal! Most people will NOT
+		want this and is only for my use to make the UB Mosaic build.
+		Use regular make osx unless you know exactly what you're doing.
+
+HEY MAC NERDS -- CHECK OUT MOTIFMACLAUNCHER!
+This is an Xcode project that builds a little shell app giving you a dock
+icon and Cmd-Tab switching (brings X11 to the front) as if it were an almost
+first class Mac app. Works on 10.4 - 10.6. After you build your Mosaic
+executable, fire up  motifmaclauncher/MMLM.xcodeproj and generate yourself
+an app. AWESOMENESS! (GPL code stolen from and much better than GIMP.app's.
+Compiles for Universal against my better judgment. PowerPC FOREVER!)
+Xcode 2.5 is required. If you are on Tiger and still have 2.4.1, get it from
+(free ADC membership required)
+http://connect.apple.com/cgi-bin/WebObjects/MemberSite.woa/wa/getSoftware?bundleID=19907
+
+	make linux
+		>>>> This is what most Linux users will want <<<<
+
+		Graciously provided by Jeroen Schot. This was tested on
+		Debian 5.0 but I would be surprised if it didn't work most
+		other places, and builds a partially statically linked Mosaic.
+		Make sure you install all the prereqs (zlib, libjpeg, libpng,
+		Motif) first -- most are probably already on your distro.
+
+You will get a crapload of warnings and frankly that will probably be very
+hard to eliminate completely because of the diversity of compiler enviroments
+supported.
+
+Building this on other architectures is with your own hacking, at your own
+leisure! See the main page for my patches policy, but in short, any patch
+you make that requires ruining compatibility for any of the supported systems
+WILL NOT BE ACCEPTED.
+
+Because of issues with autoconf on certain older OSes, the plans below to
+migrate the Makefile system to autoconf are currently not going to happen.
+Make a Makefile, work with that. You should do this in the makefiles/
+directory, and hook up its targets to the main Makefile in the root directory.
+
+If you have a reasonably recent gcc, try the linux option, since this is more
+specific to gcc 3+ than it is to Linux. You still need OpenMotif installed,
+plus the other prerequisites, and until I deal more with this you probably
+should build it statically linked unless you know what you're doing. If you
+get it working, please send me whatever changes you made to the Makefile and
+I will include it in a future version.
+
+DO NOT CONTACT NCSA for support with Mosaic-CK. NCSA NO LONGER SUPPORTS MOSAIC.
+
+Cameron Kaiser
+
 =================================
 Installation Notes: NCSA X Mosaic
 =================================

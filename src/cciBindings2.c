@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK Copyright(C) 2009 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -462,7 +464,7 @@ int retVal;
       			home = "/tmp";
 		
     		fnam = (char *)malloc (strlen (home) + 32);
-    		sprintf (fnam, "%s/.mosaic/cciport", home); // SAM
+    		sprintf (fnam, "%s/.mosaiccciport", home);
 		
     		fp = fopen (fnam, "w");
     		if (fp) {
@@ -585,7 +587,7 @@ struct Connection *con;
 	XtRemoveInput(*inputID);
 */
 
-	MCCISendResponseLine(client,MCCIR_OK,"VERSION 01 X Mosaic 2.7b5");
+	MCCISendResponseLine(client,MCCIR_OK,"VERSION 01 X Mosaic "MO_VERSION_STRING);
 
 	con = (struct Connection *) malloc(sizeof(struct Connection));
 	con->client = client;

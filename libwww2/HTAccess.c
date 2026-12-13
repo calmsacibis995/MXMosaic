@@ -96,6 +96,9 @@ PRIVATE void HTAccessInit NOARGS			/* Call me once */
 {
 extern HTProtocol HTTP, HTFile, HTTelnet, HTTn3270, HTRlogin;
 extern HTProtocol HTFTP, HTNews, HTGopher, HTMailto, HTNNTP;
+#ifdef DIRECT_HTTPS
+extern HTProtocol HTTPS;
+#endif
 #ifdef DIRECT_WAIS
 extern HTProtocol HTWAIS;
 #endif
@@ -113,6 +116,9 @@ extern HTProtocol HTWAIS;
     HTRegisterProtocol(&HTRlogin);
     HTRegisterProtocol(&HTMailto);
     HTRegisterProtocol(&HTNNTP);
+#ifdef DIRECT_HTTPS
+    HTRegisterProtocol(&HTTPS);
+#endif
 }
 
 
@@ -191,6 +197,7 @@ PRIVATE int get_physical ARGS3(
 		gateway = (char *)getenv(gateway_parameter); /* coerce for decstation */
 
 		/* search for proxy servers */
+		/* http_proxy search goes here -- ck*/
 		strcpy(gateway_parameter, tmp_access);
 		strcat(gateway_parameter, "_proxy");
 		proxy = (char *)getenv(gateway_parameter);
@@ -239,6 +246,15 @@ PRIVATE int get_physical ARGS3(
 		/* proxy servers have precedence over gateway servers */
 		if (proxy) {
 			char * gatewayed;
+
+		/* fix proxy if it doesn't have / at the end. -- ck */
+			char *y;
+			char *z;
+
+			y = strrchr(proxy, '/');
+			z = strrchr(proxy, '\0');
+			if (++y != z) /* ewww but efficient */
+				strcat(proxy, "/");
 
 			gatewayed = NULL;
 			StrAllocCopy(gatewayed,proxy);
