@@ -160,11 +160,11 @@ void mo_reinit_hotlist_menu(mo_hotlist *list);
 
 void mo_add_to_rbm_history(mo_window *win, char *url, char *title);
 
-static Boolean convert_selection(Widget, Atom *, Atom *, Atom *, XtPointer *,
-				 unsigned long *, int *);
-
 #ifdef GUI_POPUP_H /* this is set in gui-popup.c -- it prevents multiple
 		      instances of the following variables */
+
+static Boolean convert_selection(Widget, Atom *, Atom *, Atom *, XtPointer *,
+				 unsigned long *, int *);
 
 Boolean have_popup;
 Widget popup = NULL;

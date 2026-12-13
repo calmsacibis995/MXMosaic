@@ -1049,9 +1049,6 @@ CBActivateField(w, client_data, call_data)
 	HTMLWidget hw = (HTMLWidget)(fptr->hw);
 	WidgetInfo *wptr;
 	int cnt, count;
-#ifdef MOTIF
-	XmAnyCallbackStruct *cb = (XmAnyCallbackStruct *)call_data;
-#endif /* MOTIF */
 
 	/*
 	 * Terminate the form if it was never properly terminated.
@@ -1126,10 +1123,6 @@ CBResetForm(w, client_data, call_data)
 	HTMLWidget hw = (HTMLWidget)(fptr->hw);
 	WidgetInfo *wptr;
 	int widget_count, cnt;
-#ifdef MOTIF
-	XmPushButtonCallbackStruct *pb =
-		(XmPushButtonCallbackStruct *)call_data;
-#endif /* MOTIF */
 
 	if (fptr->end == -1)  /* unterminated FORM tag */
 	{
@@ -1169,7 +1162,6 @@ CBResetForm(w, client_data, call_data)
 	while ((wptr != NULL)&&(cnt < widget_count))
 	{
 		Widget child;
-		STRING label;
 #ifdef MOTIF
 		Cardinal argcnt;
 		Arg arg[5];
@@ -4208,7 +4200,6 @@ void HTMLTraverseTabGroups(Widget w, int how)
 {
   static WidgetInfo *lptr;
   Widget top;
-  Boolean ret;
   int i=0;
   HTMLWidget hw = (HTMLWidget) w;
 

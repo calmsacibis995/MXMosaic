@@ -143,7 +143,7 @@ static XmxCallback (print_print_footer_cb)
 static XmxCallback (save_print_a4_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_save,
 			   !XmToggleButtonGetState(win->print_a4_toggle_save));
@@ -158,7 +158,7 @@ static XmxCallback (print_url_cb)
 {
     int i;
     mo_window *win =
-        mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+        mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
     XmxSetToggleButton(win->print_doc_only,
                        !XmToggleButtonGetState(win->print_doc_only));
@@ -171,7 +171,7 @@ static XmxCallback (print_url_cb)
 static XmxCallback (mail_print_a4_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_mail,
 			   !XmToggleButtonGetState(win->print_a4_toggle_mail));
@@ -185,7 +185,7 @@ mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
 static XmxCallback (print_print_a4_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_print,
 			   !XmToggleButtonGetState(win->print_a4_toggle_print));
@@ -199,7 +199,7 @@ mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
 static XmxCallback (save_print_us_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_save,
 			   !XmToggleButtonGetState(win->print_a4_toggle_save));
@@ -213,7 +213,7 @@ mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
 static XmxCallback (mail_print_us_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_mail,
 			   !XmToggleButtonGetState(win->print_a4_toggle_mail));
@@ -227,7 +227,7 @@ mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
 static XmxCallback (print_print_us_cb)
 {
 
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	XmxSetToggleButton(win->print_a4_toggle_print,
 			   !XmToggleButtonGetState(win->print_a4_toggle_print));
@@ -273,11 +273,11 @@ mo_status mo_save_window(mo_window *win, char *fname,
 		buf=tmpbuf;
 	}
 
-	final_len=30+((!efname || !*efname?3:strlen(efname))+13)+
+	final_len=30+((!*efname?3:strlen(efname))+13)+
 		15+(strlen(buf)+3);
 	final=(char *)calloc(final_len,sizeof(char));
 
-	sprintf(final,"\nUnable to save document:\n   %s\n\nSave Error:\n   %s\n" ,(!efname || !*efname?" ":efname),buf);
+	sprintf(final,"\nUnable to save document:\n   %s\n\nSave Error:\n   %s\n" ,(!*efname?" ":efname),buf);
 
 	application_error(final,"Save Error");
 
@@ -361,8 +361,7 @@ static XmxCallback (save_win_cb)
 {
   char *fname = (char *)malloc (sizeof (char) * 128), efname[128+1];
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
-  char *ptr=NULL;
+    (XmxExtractUniqid ((int)(long)client_data));
 
   mo_busy ();
 
@@ -461,9 +460,9 @@ int n;
 
 static XmxCallback (format_optmenu_cb) {
 
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-	win->save_format = XmxExtractToken ((int)client_data);
+	win->save_format = XmxExtractToken ((int)(long)client_data);
 
 	format_sensitive(win,win->save_format);
 
@@ -627,7 +626,7 @@ static XmxCallback (savebinary_cancel_cb)
 {
 /*  char *cmd;*/
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
+    (XmxExtractUniqid ((int)(long)client_data));
 
   if (unlink(temp_binary_fnam)<0)
     {
@@ -668,10 +667,8 @@ static XmxCallback (savebinary_cancel_cb)
 static XmxCallback (savebinary_win_cb)
 {
   char *fname = (char *)malloc (sizeof (char) * 128), efname[128+1];
-  char *cmd;
-  int retValue;
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
+    (XmxExtractUniqid ((int)(long)client_data));
 
   mo_busy ();
 
@@ -703,7 +700,6 @@ static XmxCallback (savebinary_win_cb)
 
 static mo_status mo_post_savebinary_window (mo_window *win) {
 
-Widget Text;
 XmString sfn,fbfn;
 char fileBuf[2048],*fileBoxFileName;
 
@@ -775,7 +771,7 @@ static XmxCallback (open_local_win_cb)
 {
   char *fname = NULL, efname[128+1];
   char *url;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   XtUnmanageChild (win->open_local_win);
 
@@ -820,10 +816,10 @@ mo_status mo_post_open_local_window (mo_window *win)
 
 static XmxCallback (open_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *url,*xurl;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->open_win);
@@ -960,10 +956,10 @@ mo_status mo_send_document_over_dtm (mo_window *win)
 static XmxCallback (dtmout_win_cb)
 {
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
+    (XmxExtractUniqid ((int)(long)client_data));
   char *port;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->dtmout_win);
@@ -1063,11 +1059,11 @@ mo_status mo_post_dtmout_window (mo_window *win)
 
 static XmxCallback (mail_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *to, *subj, *text = 0, *content_type;
-  int free_text;
+  int free_text = 0;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->mail_win);
@@ -1221,9 +1217,9 @@ int n;
 
 static XmxCallback (mail_fmtmenu_cb) {
 
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-	win->mail_format = XmxExtractToken ((int)client_data);
+	win->mail_format = XmxExtractToken ((int)(long)client_data);
 
 	mail_sensitive(win,win->mail_format);
 
@@ -1430,7 +1426,6 @@ mo_status mo_print_window(mo_window *win,
 {
   char *fnam, *cmd;
   FILE *fp;
-  int retValue;
 
   fnam = mo_tmpnam(win->current_node->url);
 
@@ -1513,11 +1508,10 @@ mo_status mo_print_window(mo_window *win,
 
 static XmxCallback (print_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *lpr;
-  int retValue;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->print_win);
@@ -1629,9 +1623,9 @@ int n;
 
 static XmxCallback (print_fmtmenu_cb) {
 
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-	win->print_format = XmxExtractToken ((int)client_data);
+	win->print_format = XmxExtractToken ((int)(long)client_data);
 
 	print_sensitive(win,win->print_format);
 
@@ -1982,13 +1976,13 @@ char *ptr=NULL,*tptr=NULL,*my_str=NULL;
 
 static XmxCallback(source_search_win_cb) {
 
-mo_window *win=mo_fetch_window_by_id(XmxExtractUniqid((int)client_data));
+mo_window *win=mo_fetch_window_by_id(XmxExtractUniqid((int)(long)client_data));
 
 	if (!win) {
 		win=current_win;
 	}
 
-	switch (XmxExtractToken((int)client_data)) {
+	switch (XmxExtractToken((int)(long)client_data)) {
 		case 0: { /* search */
 			char *str=
 				XmxTextGetString(win->src_search_win_text);
@@ -2212,9 +2206,9 @@ mo_status mo_post_source_search_window(mo_window *win) {
 
 static XmxCallback (source_win_cb) {
 
-mo_window *win=mo_fetch_window_by_id(XmxExtractUniqid((int)client_data));
+mo_window *win=mo_fetch_window_by_id(XmxExtractUniqid((int)(long)client_data));
 
-	switch (XmxExtractToken((int)client_data)) {
+	switch (XmxExtractToken((int)(long)client_data)) {
 		case 0: { /* Dismiss */
 			XtUnmanageChild(win->source_win);
 			if (win->src_search_win && XtIsManaged(win->src_search_win)) {
@@ -2514,13 +2508,13 @@ mo_status mo_search_window(mo_window *win,char *str, int backward, int caseless,
 
 static XmxCallback (search_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win) {
 	win=current_win;
   }
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0: /* search */
       {
@@ -2840,11 +2834,7 @@ extern void AddChildProcessHandler(int, void (*)(), void *);
 	execArg[argCount++] = sourceFileName;
 	execArg[argCount++] = NULL;
 
-#ifdef __sgi
 	pid = fork();
-#else
-	pid = vfork();
-#endif
 	if (!pid) {
 		/* I'm the child */
 	        execvp(execArg[0], execArg);

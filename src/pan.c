@@ -156,7 +156,6 @@ static bucket hash_table[HASHSIZE];
 static int locate_id (int id, entry **lptr);
 static void ensure_pan_directory_exists (void);
 static int hash_url (char *url);
-static void dump_bucket_counts (void);
 static entry *new_entry (int buck, char *href);
 static entry *fetch_entry (char *href);
 static void add_an_to_entry (entry *l, int an);
@@ -181,20 +180,6 @@ static int hash_url (char *url)
     val += url[(i * val + 7) % len];
 
   return val % HASHSIZE;
-}
-
-static void dump_bucket_counts (void)
-{
-  int i;
-
-#ifndef DISABLE_TRACE
-  if (srcTrace) {
-	for (i = 0; i < HASHSIZE; i++)
-		fprintf (stderr, "Bucket %03d, count %03d\n", i, hash_table[i].count);
-  }
-#endif
-
-  return;
 }
 
 /* Presumably href isn't already in the bucket. */
@@ -561,11 +546,10 @@ mo_status mo_new_pan (char *url, char *title, char *author, char *text)
 mo_status mo_delete_pan (int id)
 {
   entry *l;
-  int place;
   char filename[500]/*, *cmd*/;
   char *default_directory = get_pref_string(ePRIVATE_ANNOTATION_DIRECTORY);
 
-  place = locate_id (id, &l);
+  locate_id (id, &l);
 
   if (!l)
     /* Weird -- no URL associated with the edited annotation. */
@@ -672,7 +656,7 @@ char *mo_fetch_personal_annotations (char *url)
   char *msg = NULL;
   char line[MO_LINE_LENGTH];
   char *default_directory = get_pref_string(ePRIVATE_ANNOTATION_DIRECTORY);
-  int i, count = 0;
+  int i;
 
   if (!l || !l->num_pans)
     {
@@ -704,7 +688,7 @@ char *mo_fetch_personal_annotations (char *url)
 	  while (fgets (line, MO_LINE_LENGTH, fp)) {
 	    an_anno = smart_append (an_anno, line);
 	  }
-	  sprintf (line, "Content-Length: %d\r\n", strlen(an_anno));
+	  sprintf (line, "Content-Length: %lu\r\n", (unsigned long) strlen(an_anno));
 	  msg = smart_append (msg, line);
 	  msg = smart_append (msg, an_anno);
 	  if (an_anno)

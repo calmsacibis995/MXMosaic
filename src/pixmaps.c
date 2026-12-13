@@ -249,7 +249,6 @@ static char **LoadPixmapFile(char *file)
 {
     char **pdata;
     char buf[256],*p;
-    int j;
 
     FILE *fp;
 
@@ -766,7 +765,7 @@ void ReleaseSplashColors(Widget wid)
 Pixmap LoadSplashXPM(Widget wid, int *colorcount)
 {
     unsigned char *data;
-    int indx, w, h, bg;
+    int w, h, bg;
     XColor colrs[256];
     int i;
 
@@ -810,7 +809,7 @@ void MakePixmaps(Widget wid)
     int i,j;
     unsigned char *data;
     char **pdata;
-    int indx, w, h, bg;
+    int w, h, bg;
     XColor colrs[256];
 
     int pix_count = get_pref_int(ePIX_COUNT);

@@ -69,7 +69,7 @@ extern int srcTrace;
 int ReadBuffer(s,data,numBytesToRead)
 /* this routine reads from the specified port, but also considers contents
    read and in buffer from the GetLine() routine.
-/* return the number of chars read */
+   return the number of chars read */
 MCCIPort s;
 char *data;
 int numBytesToRead;

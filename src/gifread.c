@@ -165,7 +165,7 @@ ReadGIF(FILE *fd, int *w, int *h, XColor *colrs, int *bg)
 #ifndef DISABLE_TRACE
 	if (srcTrace) {
 		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "ReadGIF_DK enter (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		fprintf(stderr, "ReadGIF_DK enter (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
 	}
 #endif
 
@@ -422,7 +422,7 @@ ReadGIF(FILE *fd, int *w, int *h, XColor *colrs, int *bg)
 #ifndef DISABLE_TRACE
 	if (srcTrace) {
 		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "ReadGIF_DK exit (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		fprintf(stderr, "ReadGIF_DK exit (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
 	}
 #endif
 
@@ -739,7 +739,7 @@ static int nextLWZ(FILE *fd)
 #endif
 			       return(code);
 			}
-			if ((int)sp >= ((int)stack + sizeof(stack)))
+			if (sp >= stack + (sizeof(stack) / sizeof(stack[0])))
 			{
 #if 0
 			       ERROR("circular table STACK OVERFLOW!");

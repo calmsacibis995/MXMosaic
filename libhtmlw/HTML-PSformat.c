@@ -1075,11 +1075,11 @@ PShrule(HTMLWidget hw, struct ele_rec *eptr, int fontfamily)
 static void
 PStable(HTMLWidget hw, struct ele_rec *eptr, int fontfamily)
 {
+#if 0
     struct table_rec	*tptr = eptr->table_data;
     int width  = tptr->width;
     int height = tptr->height;
 
-#if 0
     PSmove_offset(eptr->y_offset);
     PSprintf("gsave currentpoint %d sub translate ", height);
     PSprintf("%d %d scale\n", width, height);
@@ -1720,7 +1720,6 @@ String ParseTextToPSString(HTMLWidget	 	hw,
     struct		ele_rec	*eptr;
     struct		ele_rec	*start;
     struct		ele_rec	*end;
-    struct		ele_rec	*last;
     struct		ele_rec	*tmpptr;
     unsigned long 	fg_pixel, bg_pixel;
     int			footnotes_this_page = 0;
@@ -1818,7 +1817,6 @@ String ParseTextToPSString(HTMLWidget	 	hw,
     PSheader(hw->html.title, fontfamily, url, time_str);
     PSnewpage();
 
-    last = start;
     eptr = start;
 
     while ((eptr != NULL) && (eptr != end))
@@ -1912,7 +1910,6 @@ String ParseTextToPSString(HTMLWidget	 	hw,
 	    break;
 
 	}
-	last = eptr;
 	eptr = eptr->next;
     }
 

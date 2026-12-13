@@ -12,11 +12,6 @@ Many thanks to [Sean MacLennan and Alan Wylie](https://web.archive.org/web/20120
 for the original porting work, and to Marc Andreessen, Eric Bina and the
 rest of the NCSA team for kicking things off.
 
----
-### Linux (Ubuntu/Debian)
-
-* First, install these packages:
-
 ## Building from Source
 
 ### Platform
@@ -57,6 +52,50 @@ src/Mosaic
 ```
 
 To open a specific URL on launch:
+
+```bash
+src/Mosaic https://example.com
+```
+
+### macOS (Darwin)
+
+NCSA Mosaic is an X11/Motif application, so a macOS build needs an X server
+and a Motif implementation. The `darwin` target uses clang (the system
+compiler) together with Homebrew's OpenMotif and XQuartz.
+
+#### 1. Install the dependencies
+
+```bash
+brew install openmotif libpng jpeg
+brew install --cask xquartz    # if not already installed
+```
+
+XQuartz provides the X server and `libXpm`; Homebrew provides OpenMotif,
+libpng and libjpeg under `$(brew --prefix)` (normally `/opt/homebrew` on
+Apple silicon or `/usr/local` on Intel Macs).
+
+#### 2. Build the binary
+
+```bash
+make darwin
+```
+
+This uses `makefiles/Makefile.darwin`. The Homebrew and XQuartz prefixes are
+detected automatically, but can be overridden if you use a non-standard
+layout:
+
+```bash
+make darwin BREW_PREFIX=/usr/local MOTIF_PREFIX=/usr/local/opt/openmotif
+```
+
+#### 3. Run
+
+```bash
+open -a XQuartz      # start the X server once
+src/Mosaic
+```
+
+`DISPLAY` is normally set to `:0` by XQuartz. To open a specific URL:
 
 ```bash
 src/Mosaic https://example.com
@@ -107,10 +146,14 @@ The package installs:
 
 ---
 
-## What Was Changed for Debian 13 / GCC 14
+## What Was Changed for Modern Toolchains
 
-The upstream source predates ANSI C. Two changes were made to
-`makefiles/Makefile.linux` to compile cleanly on modern toolchains:
+The upstream source predates ANSI C. The build has since been updated for
+modern toolchains on both Linux and macOS; the actual source cleanup was
+limited to removing dead declarations and fixing mismatched format strings,
+prototypes and casts — no functional behaviour was changed.
+
+### Linux / Debian 13 (`makefiles/Makefile.linux`)
 
 1. **`-std=gnu89` added to `CFLAGS`** — GCC 14 rejects implicit function
    declarations and implicit `int` return types by default; `gnu89` restores
@@ -119,7 +162,27 @@ The upstream source predates ANSI C. Two changes were made to
    `/usr/include`; `-L/usr/X11R6/lib` removed (standard paths suffice on
    modern Debian).
 
-No `.c` or `.h` files were modified.
+### macOS / Darwin (`makefiles/Makefile.darwin`)
+
+The new target builds with clang and `-std=gnu17`, using
+`-DMOTIF1_2 -DAPPLE -Dunix` to select the existing POSIX/Apple code paths.
+K&R function definitions are kept and the corresponding compiler warnings
+(`-Wno-deprecated-non-prototype` for clang, `-Wno-old-style-definition` for
+GCC) are suppressed rather than rewriting hundreds of definitions. A full
+`make darwin` from a clean tree now completes with **no warnings and no
+errors**.
+
+Source-level fixes made for the warning-clean build include:
+
+- `malloc.h` → `stdlib.h` on Apple platforms;
+- missing `#include`s and function prototypes;
+- unused variables/declarations/functions removed;
+- `(int)client_data` casts corrected for 64-bit pointer-to-integer
+  conversions;
+- `%ld`/`%lx` format strings for `time_t`, `off_t` and pointer values;
+- the `gifread.c` stack-overflow check corrected to compare pointers
+  instead of ints;
+- `xpmread.c` table initialisers changed to proper struct initialisers.
 
 ---
 

@@ -187,7 +187,7 @@ static void mo_parse_hotlist_list(mo_hotlist *list, struct mark_up  **current)
   struct mark_up *mptr;
   int done = 0;
 
-  for (mptr = *current; mptr != NULL && !done; mptr && (mptr = mptr->next))
+  for (mptr = *current; mptr != NULL && !done; mptr = mptr->next)
     switch (mptr->type)
       {
       case M_NONE:		/* text, not tag */

@@ -428,13 +428,13 @@ static AmpEsc AmpEscapes[] = {
   {"NotSquareSubsetEqual",8930},
   {"NotSquareSuperset",8848},
   {"NotSquareSupersetEqual",8931},
-  {"NotSubset",8834, 8402}, /* 2char */
+  {"NotSubset",8834},
   {"NotSubsetEqual",8840},
   {"NotSucceeds",8833},
   {"NotSucceedsEqual",10928},
   {"NotSucceedsSlantEqual",8929},
   {"NotSucceedsTilde",8831},
-  {"NotSuperset",8835, 8402}, /* 2char */
+  {"NotSuperset",8835},
   {"NotSupersetEqual",8841},
   {"NotTilde",8769},
   {"NotTildeEqual",8772},

@@ -444,6 +444,7 @@ static int donePreInit = 0;
 	listOfFileToURLs = ListCreate();
 	listOfForm = ListCreate();
 
+	return 0;
 }
 
 
@@ -506,6 +507,7 @@ struct SendWhatToWhom *sendOutput;
 		ListDeleteEntry(listOfConnections,con);
 		con = (struct Connection *) ListHead(listOfConnections);
 		}
+	return 0;
 }
 
 int MoCCITerminateAConnection(client)
@@ -545,6 +547,7 @@ struct SendWhatToWhom *sendOutput;
 			con = (struct Connection *) ListNext(listOfConnections);
 			}
 		}
+	return 0;
 }
 
 void MoCCIHandleInput(client,source)
@@ -603,13 +606,13 @@ struct Connection *con;
 static XmxCallback (MoCCIWindowCallBack)
 {
 Boolean newState;
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 int newPort;
 char *portString;
 char buff[256];
 
    newState = cciAccepting;
-   switch (XmxExtractToken ((int)client_data)) {
+   switch (XmxExtractToken ((int)(long)client_data)) {
 	case 0: /*ok*/
   		newState = XmToggleButtonGetState(win->cci_accept_toggle);
 		XtUnmanageChild(win->cci_win);

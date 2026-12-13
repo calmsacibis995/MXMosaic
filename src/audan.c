@@ -84,7 +84,7 @@ mo_status mo_audio_capable (void)
 
 static XmxCallback (start_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   /* Take ourselves out of circulation. */
   XmxSetSensitive (win->audio_start_button, XmxNotSensitive);
@@ -115,7 +115,7 @@ static XmxCallback (start_cb)
 
 static XmxCallback (stop_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   /* Take ourselves out of circulation. */
   XmxSetSensitive (win->audio_stop_button, XmxNotSensitive);
@@ -136,7 +136,7 @@ static XmxCallback (stop_cb)
 
 static XmxCallback (buttons_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win->current_node)
     {
@@ -144,7 +144,7 @@ static XmxCallback (buttons_cb)
       return;
     }
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       if (win->record_pid)
@@ -297,9 +297,9 @@ extern XmxOptionMenuStruct *pubpri_opts;
 
 static XmxCallback (pubpri_opts_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-  win->audio_pubpri = XmxExtractToken ((int)client_data);
+  win->audio_pubpri = XmxExtractToken ((int)(long)client_data);
 
   return;
 }

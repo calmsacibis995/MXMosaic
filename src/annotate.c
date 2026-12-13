@@ -188,7 +188,7 @@ static void set_annotation_mode (mo_window *win, int mode)
 
 static XmxCallback (annotate_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 /*  char *msg, *fnam, *cmd;
   FILE *fp;*/
 
@@ -198,7 +198,7 @@ static XmxCallback (annotate_win_cb)
       return;
     }
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
 /*
@@ -328,7 +328,7 @@ static XmxCallback (annotate_win_cb)
 #ifdef GRPAN_PASSWD
 static XmxCallback (passwd_toggle_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   int on = XmToggleButtonGetState (win->passwd_toggle);
 
   if (on)
@@ -351,7 +351,6 @@ static XmxCallback (passwd_toggle_cb)
 
 static void do_slate (mo_window *win)
 {
-  struct passwd *pw = getpwuid (getuid ());
   /* Namestr has to be long, as passwd entries are now getting absurdly long. */
   char namestr[1000];
 
@@ -380,7 +379,7 @@ static XmxCallback (include_fsb_cb)
   FILE *fp;
   char line[MO_LINE_LENGTH], *status;
 
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win)
     return;
@@ -406,10 +405,10 @@ static XmxCallback (include_fsb_cb)
                 buf=tmpbuf;
 	}
 
-        final_len=30+((!efname || !*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
+        final_len=30+((!*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
         final=(char *)calloc(final_len,sizeof(char));
 
-	sprintf(final,"\nUnable to Open File:\n   %s\n\nOpen Error:\n   %s\n",(!efname || !*efname?" ":efname),buf);
+	sprintf(final,"\nUnable to Open File:\n   %s\n\nOpen Error:\n   %s\n",(!*efname?" ":efname),buf);
 
 	XmxMakeErrorDialog (win->annotate_win,
                           final,
@@ -444,7 +443,7 @@ static XmxCallback (include_fsb_cb)
 
 static XmxCallback (include_button_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   if (!win->include_fsb)
     {
       win->include_fsb = XmxMakeFileSBDialog
@@ -465,7 +464,7 @@ static XmxCallback (include_button_cb)
 
 static XmxCallback (clear_button_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   do_slate (win);
 
@@ -551,7 +550,7 @@ mo_status mo_delete_group_annotation (mo_window *win, char *url)
 
 static XmxCallback (delete_button_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   XtUnmanageChild (win->annotate_win);
 
@@ -609,9 +608,9 @@ static void do_privacy (mo_window *win)
 
 static XmxCallback (pubpri_opts_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-  win->pubpri = XmxExtractToken ((int)client_data);
+  win->pubpri = XmxExtractToken ((int)(long)client_data);
 
 #ifdef GRPAN_PASSWD
   do_privacy (win);

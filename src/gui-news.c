@@ -82,9 +82,6 @@
 
 void gui_news_post_subgroupwin (mo_window *win)
 {
-  Widget w, f, b, s;
-  XmString str;
-
 }
 
 void gui_news_updateprefs (mo_window *win)
@@ -321,7 +318,7 @@ static XmxCallback (include_fsb_cb)
   FILE *fp;
   char line[MO_LINE_LENGTH], *status;
 
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win)
     return;
@@ -346,10 +343,10 @@ static XmxCallback (include_fsb_cb)
                 buf=tmpbuf;
 	}
 
-        final_len=30+((!efname || !*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
+        final_len=30+((!*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
         final=(char *)calloc(final_len,sizeof(char));
 
-	sprintf(final,"\nUnable to Open Include File:\n   %s\n\nOpen Error:\n   %s\n" ,(!efname || !*efname?" ":efname),buf);
+	sprintf(final,"\nUnable to Open Include File:\n   %s\n\nOpen Error:\n   %s\n" ,(!*efname?" ":efname),buf);
 
 	XmxMakeErrorDialog (win->news_win,
                           final,
@@ -385,13 +382,6 @@ static XmxCallback (include_fsb_cb)
   return;
 }
 
-static XmxCallback (include_button_cb) /* Why is this here ?*/
-{
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
-  return;
-}
-
-
 /* ----------------------- mo_post_news_window -------------------------- */
 
 int NNTPpost(char *from, char *subj, char *ref, char *groups, char *msg);
@@ -400,10 +390,10 @@ char *NNTPgetquoteline(char *art);
 
 static XmxCallback (news_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
-  char *msg,*subj,*group,*from,*line;
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
+  char *msg,*subj,*group,*from;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0: /* POST */
       XtUnmanageChild (win->news_win);
@@ -465,11 +455,11 @@ static XmxCallback (news_win_cb)
 
 static XmxCallback (follow_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *msg,*subj,*group,*from,*line;
   int pos;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0: /* POST */
       XtUnmanageChild (win->news_win);

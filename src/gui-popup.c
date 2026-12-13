@@ -485,7 +485,7 @@ int which;
 void image_cb(Widget w, XtPointer client_data, XtPointer call_data)
 {
   act_struct *acst = (act_struct *) client_data;
-  char *src, *xurl;
+  char *xurl;
   struct ele_rec *eptr;
   int which,tmp;
 
@@ -537,8 +537,8 @@ void image_cb(Widget w, XtPointer client_data, XtPointer call_data)
 void fsb(char *src)
 {
   static Widget dialog;
-  XmString str,fbfn;
-  char *fname, *tmpstr, fBuf[1024];
+  XmString str;
+  char *fname, fBuf[1024];
   static char *last_src=NULL;
 
   if ( !dialog ) {
@@ -673,8 +673,6 @@ void hot_cb(Widget w, XtPointer client_data, XtPointer call_data)
 {
     act_struct *acst = (act_struct *) client_data;
     char *xurl;
-    int i;
-    mo_hot_item *hn = (mo_hot_item *) acst->str;
 
     switch(acst->act_code) {
     case 1: /* add item */
@@ -820,8 +818,6 @@ void mo_init_hotlist_menu(mo_hotlist *list)
 
 void mo_reinit_hotlist_menu(mo_hotlist *list)
 {
-    short pos;
-
     if(!popup) return;
 
     mo_destroy_hot_menu(popup_items[hot_button].sub_items);
@@ -1136,7 +1132,7 @@ static Boolean convert_selection(Widget w, Atom *sel, Atom *tar, Atom *typ_ret,
 				 XtPointer *val_ret, unsigned long *val_len,
 				 int *format)
 {
-  char *url;
+  char *url = NULL;
   int i;
 
   if(*tar == XA_STRING)
@@ -1159,6 +1155,9 @@ static Boolean convert_selection(Widget w, Atom *sel, Atom *tar, Atom *typ_ret,
 	      break;
 	    }
 	}
+
+      if (!url)
+	return False;
 
       *val_ret = strdup(url);
       *val_len = strlen(url);

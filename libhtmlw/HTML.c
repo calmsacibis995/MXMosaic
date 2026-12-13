@@ -153,7 +153,6 @@ static void             Redisplay() ;
 static void             Resize() ;
 static Boolean          SetValues() ;
 static XtGeometryResult	GeometryManager() ;
-static void		RecolorInternalHRefs() ;
 static Dimension	VbarWidth();
 static Dimension	HbarHeight();
 static void		ViewRedisplay();
@@ -175,7 +174,6 @@ static Boolean          SetValues(HTMLWidget current, HTMLWidget request,
 				HTMLWidget new);
 static XtGeometryResult GeometryManager(Widget w, XtWidgetGeometry *request,
 				XtWidgetGeometry *reply);
-static void		RecolorInternalHRefs(HTMLWidget hw, char *href);
 static Dimension        VbarWidth(HTMLWidget hw);
 static Dimension        HbarHeight(HTMLWidget hw);
 static void		ViewRedisplay(HTMLWidget hw, int x, int y,
@@ -747,8 +745,6 @@ HTMLWidget hw = (HTMLWidget) w;
 int InitBody(Widget w) {
 
 HTMLWidget hw = (HTMLWidget) w;
-unsigned long valuemask;
-XGCValues values;
 
 	hw->html.bg_image=0;
 	hw->html.bgmap_SAVE=None;
@@ -781,8 +777,6 @@ hw_do_bg(HTMLWidget w, char *bgname) {
 
 ImageInfo *pic_data;
 HTMLWidget hw=(HTMLWidget) w;
-unsigned long valuemask;
-XGCValues values;
 
 	if (!bgname || !*bgname || !(hw->html.drawGC)) {
 		return 0;
@@ -842,7 +836,7 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
     XmColorProc calc;
     Colormap cmap;
     HTMLWidget hw = (HTMLWidget) w;
-    char *p,*val,*ptr;
+    char *val;
     char t[3];
     int allocated=0;
     int i;
@@ -1134,8 +1128,6 @@ goto single_expose;
 
         }
 
-single_expose:
-
 #ifndef DISABLE_TRACE
 	if (htmlwTrace) {
 		DebugHook(x, y, width, height);
@@ -1151,7 +1143,6 @@ void ResetWidgetsOnResize(hw)
 	HTMLWidget hw;
 {
 	WidgetInfo *wptr;
-	int xval, yval;
 
 	wptr = hw->html.widget_list;
 	while (wptr != NULL)
@@ -1489,7 +1480,7 @@ ScrollMove(w, client_data, call_data)
 
 	ScrollToPos(w, (HTMLWidget)client_data, sc->value);
 #else
-	float scrollDir = (int)call_data < 0 ? -0.3 : 0.3;
+	float scrollDir = (int)(long)call_data < 0 ? -0.3 : 0.3;
 	HTMLWidget hw = (HTMLWidget)client_data;
 	int value;
 	Dimension totalLength, currentLength;
@@ -2378,8 +2369,8 @@ ViewRedisplay(
             int height)
 #endif
 {
-	int sx, sy;
-	int doc_x, doc_y;
+	int sy;
+	int doc_y;
 	int i, start, end, guess;
 
 	if(hw->html.bg_image) {
@@ -2393,17 +2384,12 @@ ViewRedisplay(
 	/*
 	 * Use scrollbar values to map from view space to document space.
 	 */
-	sx = sy = 0;
+	sy = 0;
 	if (hw->html.use_vbar == True)
 	{
 		sy += hw->html.scroll_y;
 	}
-	if (hw->html.use_hbar == True)
-	{
-		sx += hw->html.scroll_x;
-	}
 
-	doc_x = x + sx;
 	doc_y = y + sy;
 
 	/*
@@ -2543,7 +2529,6 @@ Redisplay(
             Region region)
 #endif
 {
-	XExposeEvent *ExEvent = (XExposeEvent *)event;
 	int dx, dy;
 
 #ifdef MOTIF
@@ -4714,46 +4699,6 @@ CallLinkCallbacks(HTMLWidget hw)
 }
 
 
-/*
- * Search through the whole document, and recolor the internal elements with
- * the passed HREF.
- */
-static void
-#ifdef _NO_PROTO
-RecolorInternalHRefs(hw, href)
-	HTMLWidget hw;
-	char *href;
-#else
-RecolorInternalHRefs(HTMLWidget hw, char *href)
-#endif
-{
-	struct ele_rec *start;
-	unsigned long fg;
-
-	fg = hw->html.visitedAnchor_fg;
-	start = hw->html.formatted_elements;
-	while (start != NULL)
-	{
-		/*
-		 * This one is internal
-		 * This one has an href
-		 * This is the href we want
-		 */
-		if ((start->internal == True)&&
-		    (start->anchorHRef != NULL)&&
-		    (strcmp(start->anchorHRef, href) == 0))
-		{
-			start->fg = fg;
-			start->underline_number =
-				hw->html.num_visitedAnchor_underlines;
-			start->dashed_underline =
-				hw->html.dashed_visitedAnchor_lines;
-		}
-		start = start->next;
-	}
-}
-
-
 static Boolean
 ConvertSelection(w, selection, target, type, value, length, format)
 	Widget w;
@@ -5761,9 +5706,9 @@ HTMLSetSelection(Widget w, ElementRef *start, ElementRef *end)
 	HTMLWidget hw = (HTMLWidget)w;
 	int found;
 	struct ele_rec *eptr;
-	struct ele_rec *e_start;
-	struct ele_rec *e_end;
-	int start_pos, end_pos;
+	struct ele_rec *e_start = NULL;
+	struct ele_rec *e_end = NULL;
+	int start_pos = 0, end_pos = 0;
 	Atom *atoms;
 	int i, buffer;
 	char *text;

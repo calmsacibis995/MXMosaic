@@ -122,8 +122,8 @@ char *findProgram(char *pname,char *spath);
 int my_sleep(int length, int interrupt);
 
 
-/*#define STANDALONE /* */
-#undef STANDALONE /* */
+/*#define STANDALONE */
+#undef STANDALONE
 
 
 #ifdef STANDALONE
@@ -302,9 +302,8 @@ int my_system(char *cmd, char *retBuf, int bufsize) {
 char **sys_argv=NULL;
 int sys_argc;
 pid_t pid;
-int status,statusloc;
+int statusloc;
 int fds[2];
-char buf[BUFSIZ];
 char *path=NULL;
 
 	if (!retBuf) {
@@ -364,7 +363,7 @@ char *path=NULL;
 		int n;
 
 		/*in parent*/
-		status=wait(&statusloc);
+		(void) wait(&statusloc);
 		n=read(fds[0],retBuf,bufsize-1);
 		if (n>0) {
 			retBuf[n]='\0';
@@ -492,8 +491,8 @@ struct stat buf;
  */
 int my_move(char *src, char *dest, char *retBuf, int bufsize, int overwrite) {
 
-int status, n_src=1, n_dest=1, fd_src, fd_dest, ret;
-char *rename_error=NULL, *copy_error=NULL;
+int status, ret;
+char *rename_error=NULL;
 struct stat dest_stat;
 
         if (!retBuf) {
@@ -530,6 +529,9 @@ struct stat dest_stat;
 		}
 
 #if 0
+		int n_src=1, n_dest=1, fd_src, fd_dest;
+		char *copy_error=NULL;
+
 		if ((fd_src=open(src,O_RDONLY))==(-1)) {
 			copy_error=strdup(my_strerror(errno));
 			if (!copy_error) {
@@ -716,7 +718,6 @@ int i=0;
 int my_sleep(int length, int interrupt) {
 
 int count=0;
-int num;
 
 #ifndef VMS  /* PGE */
 struct timeval timeout;
@@ -801,7 +802,7 @@ int file_exists(char* name)
  */
 int my_copy(char *src, char *dest, char *retBuf, int bufsize, int overwrite)
 {
-  int status, n_src=1, n_dest=1, fd_src, fd_dest;
+  int n_src=1, n_dest=1, fd_src, fd_dest;
   char *copy_error=NULL;
 #ifndef VMS  /* No need to allocate large variables if not used. PGE */
   char buf[BUFSIZ];

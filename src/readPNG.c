@@ -107,8 +107,6 @@ ReadPNG(FILE *infile,int *width, int *height, XColor *colrs)
     png_byte *png_pixels=NULL, **row_pointers=NULL;
     int i, j;
 
-    unsigned int packets;
-
     png_color std_color_cube[216];
 
     

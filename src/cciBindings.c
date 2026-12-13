@@ -117,7 +117,7 @@ char *command;
 char *parameter;
 {
 mo_window *win;
-char *s, *end, *tmp_end, *w_id;
+char *s, *end, *tmp_end;
 
   /* default assume to work */
   *retCode = MCCIR_DOCOMMAND_OK;
@@ -264,7 +264,6 @@ char *s, *end, *tmp_end, *w_id;
   else if (!strcmp(command, MCCI_FINDINCURRENT)){
     /* need to get search_string and CASE|NOCASE */
     char *s_string, *c;
-    mo_status found;
 
 	/* s is pointed pass the window id part */
 	GetWordFromString(s,&s_string,&end); /* Get command */
@@ -290,9 +289,9 @@ char *s, *end, *tmp_end, *w_id;
 
 	cci_docommand = 1;
 	if (!strcmp(c, MCCI_NOCASE))
-		found = mo_search_window(win, s_string, 0, 1, 0);
+		mo_search_window(win, s_string, 0, 1, 0);
 	else if (!strcmp(c, MCCI_CASE))
-		found = mo_search_window(win, s_string, 0, 0, 0);
+		mo_search_window(win, s_string, 0, 0, 0);
   	else{
 		*retCode = MCCIR_DOCOMMAND_FAILED;
 		strcpy(retText, "Invalid CASE Specification");
@@ -650,8 +649,6 @@ char *retText; /* must be less MCCI_MAX_RETURN_TEXT*/
 char *actionID;
 int status;
 {
-mo_status moStatus;
-
 	MoCCIForm(client, actionID, status, 0);
 	*retCode = MCCIR_FORM_OK;
 	strcpy(retText, "Form Submit Received");
@@ -873,10 +870,6 @@ char *displayData;
 int dataLength;
 int output;
 {
-char *textHead;
-char *response;
-char buff[256];
-int length;
 char *ref;
 char *new_url;
 

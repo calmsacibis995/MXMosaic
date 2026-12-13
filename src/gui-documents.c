@@ -613,11 +613,8 @@ mo_status mo_set_win_current_node (mo_window *win, mo_node *node)
 {
   void *to_free = NULL;
   mo_status r;
-  Widget pix_free;
 
   mo_snarf_scrollbar_values (win);
-
-  pix_free = win->scrolled_win;
 
   if (win->current_node && win->reloading)
     {
@@ -668,8 +665,6 @@ mo_status mo_set_win_current_node (mo_window *win, mo_node *node)
  ****************************************************************************/
 mo_status mo_reload_window_text (mo_window *win, int reload_images_also)
 {
-    static Boolean did_we_image_delay=0;
-
   mo_busy ();
 
   mo_set_current_cached_win (win);
@@ -817,7 +812,6 @@ mo_status mo_load_window_text (mo_window *win, char *url, char *ref)
     char *last_modified = 0;
     char *expires = 0;
     mo_status return_stat = mo_succeed;
-    static Boolean did_we_image_delay=0;
 
     mo_busy ();
 
@@ -893,9 +887,9 @@ mo_status mo_load_window_text (mo_window *win, char *url, char *ref)
 
 
 	/********* Send Anchor history to CCI if CCI wants it */
-            MoCCISendAnchorToCCI(url,1);
+        MoCCISendAnchorToCCI(url,1);
 	/*****************************************************/
-            newtext = mo_pull_er_over (canon, &newtexthead);
+        newtext = mo_pull_er_over (canon, &newtexthead);
 
     /*
 	 * added so MCCIRequestGetURL could return failed when

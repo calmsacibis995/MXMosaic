@@ -134,7 +134,7 @@ static void mo_try_to_grok_menubar (void);
 
 static XmxCallback (exit_confirm_cb)
 {
-  if (XmxExtractToken ((int)client_data))
+  if (XmxExtractToken ((int)(long)client_data))
     mo_exit ();
   else
     XtUnmanageChild (w);
@@ -532,9 +532,9 @@ mo_status mo_set_underlines (mo_window *win, int choice)
 
 static XmxCallback (clear_history_confirm_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-  if (XmxExtractToken ((int)client_data))
+  if (XmxExtractToken ((int)(long)client_data))
     {
       mo_window *w = NULL;
       mo_wipe_global_history (win);
@@ -578,7 +578,7 @@ static mo_status mo_do_delete_annotation (mo_window *win)
 
 static XmxCallback (delete_annotation_confirm_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win->current_node)
     return;
@@ -586,7 +586,7 @@ static XmxCallback (delete_annotation_confirm_cb)
   if (!mo_is_editable_annotation (win, win->current_node->text))
     return;
 
-  if (XmxExtractToken ((int)client_data))
+  if (XmxExtractToken ((int)(long)client_data))
     mo_do_delete_annotation (win);
 
   return;
@@ -610,8 +610,8 @@ void mo_set_agents(mo_window *win, int which) {
 
 static XmxCallback (agent_menubar_cb) {
 
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
-int i = XmxExtractToken ((int)client_data);
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
+int i = XmxExtractToken ((int)(long)client_data);
 
 	mo_set_agents(win,i);
 	return;
@@ -623,9 +623,8 @@ int i = XmxExtractToken ((int)client_data);
 XmxCallback (menubar_cb)
 {
   struct ele_rec *eptr = NULL;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
-  int i = XmxExtractToken ((int)client_data);
-  int j=0;
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
+  int i = XmxExtractToken ((int)(long)client_data);
   char *grp, buf[512];
 
   if(!win)
@@ -1241,8 +1240,6 @@ static XmxMenubarStruct *navi_menuspec;
 static XmxMenubarStruct *help_menuspec;
 static XmxMenubarStruct *anno_menuspec;
 static XmxMenubarStruct *newsfmt_menuspec;
-static XmxMenubarStruct *newsgrpfmt_menuspec;
-static XmxMenubarStruct *newsartfmt_menuspec;
 static XmxMenubarStruct *news_menuspec;
 static XmxMenubarStruct *menuspec;
 
@@ -1287,7 +1284,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 		} \
 		exit(1); \
 	} \
-	if ((nameStr) && *(nameStr)) { \
+	if (*(nameStr)) { \
 		current[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1314,7 +1311,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 		} \
 		exit(1); \
 	} \
-	if ((nameStr) && *(nameStr)) { \
+	if (*(nameStr)) { \
 		ocurrent[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1374,7 +1371,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 	if (menuCnt>=maxMenuCnt) { \
 		exit(1); \
 	} \
-	if ((nameStr) && *(nameStr)) { \
+	if (*(nameStr)) { \
 		current[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1398,7 +1395,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 	if (menuCnt>=maxMenuCnt) { \
 		exit(1); \
 	} \
-	if ((nameStr) && *(nameStr)) { \
+	if (*(nameStr)) { \
 		ocurrent[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1779,6 +1776,8 @@ char buf[BUFSIZ];
 	/* Dummy submenu. */
 	NULL_MENUBAR()
 	NULL_MENUBAR()
+
+	return mo_succeed;
 }
 
 
@@ -1874,7 +1873,7 @@ static void mo_grok_menubar (char *filename)
       count++;
     }
 
-/* done:
+/* done: */
   /* Make sure we get a NULL in the right place. */
   menu[count].namestr = 0;
   fclose (fp);

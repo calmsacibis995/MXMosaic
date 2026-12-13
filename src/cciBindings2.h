@@ -86,7 +86,6 @@ int MoCCITerminateAllConnections();
 int MoCCITerminateAConnection(MCCIPort client);
 void MoCCIHandleInput(MCCIPort client,int source);
 void MoCCINewConnection(XtAppContext app_context,int *source,XtInputId *inputID);
-static XmxCallback (MoCCIWindowCallBack);
 mo_status MoDisplayCCIWindow(mo_window *win);
 void MoCCISendOutputToClient(char *contentType,char *fileName);
 int MoCCIFormToClient(char *actionID, char *query, char *contentType,

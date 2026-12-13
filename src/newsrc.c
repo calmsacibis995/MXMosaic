@@ -276,8 +276,6 @@ newsgroup_t *unsubscribegroup (char *name)
 */
 void dumpgroup (newsgroup_t *ng)
 {
-  long l;
-
   if (!ng) {
     printf  ("Name: ng is NULL\n");
     return;
@@ -388,6 +386,7 @@ newsgroup_t *firstgroup (int mask)
       n = n->next;
     }
   }
+  return NULL;
 }
 
 /* nextgroup ()
@@ -711,7 +710,7 @@ int newsrc_readline (char *buffer)
 */
 char *newsrc_getseq (char *name, char *buf)
 {
-  char *c, d, b[MAX_BUF+1];
+  char *c, b[MAX_BUF+1];
 
   if ((newsrc_fp = fopen (newsrc_filename, "r")) == NULL) {
     return NULL;
@@ -721,7 +720,6 @@ char *newsrc_getseq (char *name, char *buf)
   while (newsrc_readline (b) == 0) {
     c = b;
     while (*c && !strchr (" :!\t\n", *c)) c++;
-    d = *c;
     *c = 0;
     if (strcmp (b, name))
       continue;
@@ -757,7 +755,7 @@ void newsrc_backup ()
   }
 
   while (fgets (b,MAX_BUF,new))
-    fprintf (old, b);
+    fprintf (old, "%s", b);
 
   fclose (old);
   fclose (new);
@@ -855,7 +853,7 @@ int newsrc_flush ()
     seq[0] = 0;
     newsrc_writeseq (n,seq,MAX_BUF);
     sprintf (b, "%s%c %s\n", n->name, (n->attribs&naSUBSCRIBED)?':':'!', seq);
-    fprintf (new, b);
+    fprintf (new, "%s", b);
     n->attribs &= ~(naUPDATE);
     n = nextgroup (n);
   }
@@ -881,7 +879,6 @@ int newsrc_flush ()
 void newsrc_flushcb (XtPointer cld, XtIntervalId *id)
 {
   extern XtAppContext app_context;
-  char buf[MAX_BUF+1];
   int del;
 
   newsrc_flush ();
@@ -956,9 +953,7 @@ int newsrc_init (char *newshost)
 {
   extern XtAppContext app_context;
   int i;
-  newsgroup_t *n, *n2;
-  char *nntp, buf[MAX_BUF+1];
-  long lo, hi;
+  char buf[MAX_BUF+1];
   char *home = getenv ("HOME");
   char *npref = NULL;
   int spref = 1;

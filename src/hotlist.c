@@ -417,7 +417,6 @@ mo_status mo_add_item_to_hotlist (mo_hotlist *list, mo_item_type type,
 				  int rbm)
 {
   mo_hot_item *item;
-  mo_window *win = NULL;
 
   if ((title == NULL || title[0] == '\0') && (url == NULL || url[0] == '\0'))
     return mo_fail;
@@ -536,12 +535,12 @@ static void mo_visit_hotlist_position (mo_window *win, int position)
 static XmxCallback (edit_or_insert_hot_cb)
 {
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
+    (XmxExtractUniqid ((int)(long)client_data));
   char *title;
   edit_or_insert_hot_info *eht_info;
 
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:			/* Commit Edit */
       URL_Include_Set(win,0,0);
@@ -593,9 +592,9 @@ static XmxCallback (edit_or_insert_hot_cb)
 #ifndef DISABLE_TRACE
 		if (srcTrace) {
 			fprintf (stderr,
-				 "w->hotlist_list 0x%08x, xmstr 0x%08x, hotnode->position %d\n",
-				 w->hotlist_list,
-				 xmstr,
+				 "w->hotlist_list %p, xmstr %p, hotnode->position %d\n",
+				 (void *) w->hotlist_list,
+				 (void *) xmstr,
 				 hotnode->any.position);
 		}
 #endif
@@ -735,7 +734,7 @@ static mo_status mo_create_ed_or_ins_hot_win (mo_window *win, int isInsert)
   Widget dialog_sep, buttons_form;
   Widget eht_form, title_label, url_label, url_val, sep2;
   edit_or_insert_hot_info *eht_info;
-  Widget togm, togm2, insert_tog, append_tog;
+  Widget togm, togm2, insert_tog;
 
   XmxSetUniqid (win->id);
   eht_info = (edit_or_insert_hot_info *)
@@ -799,8 +798,7 @@ static mo_status mo_create_ed_or_ins_hot_win (mo_window *win, int isInsert)
 				XtVaTypedArg, XmNlabelString,
 				XtRString, "Insert" , strlen("Insert" )+1,
 				XmNmarginHeight, 0, NULL);
-      append_tog =
-	XtVaCreateManagedWidget("toggle", xmToggleButtonGadgetClass, togm2,
+      XtVaCreateManagedWidget("toggle", xmToggleButtonGadgetClass, togm2,
 				XtVaTypedArg, XmNlabelString,
 				XtRString, "Append" , strlen("Append" )+1,
 				XmNmarginHeight, 0,
@@ -1354,7 +1352,7 @@ static XmxCallback (save_hot_cb)
 {
   char *fname = NULL, efname[MO_LINE_LENGTH];
   FILE *fp;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   XtUnmanageChild (win->save_hotlist_win);
   mo_busy ();
@@ -1373,10 +1371,10 @@ static XmxCallback (save_hot_cb)
 		buf=tmpbuf;
 	}
 
-	final_len=30+((!efname || !*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
+	final_len=30+((!*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
 	final=(char *)calloc(final_len,sizeof(char));
 
-	sprintf(final,"\nUnable to save hotlist:\n   %s\n\nSave Error:\n   %s\n" ,(!efname||!*efname?" ":efname),buf);
+	sprintf(final,"\nUnable to save hotlist:\n   %s\n\nSave Error:\n   %s\n" ,(!*efname?" ":efname),buf);
 
 	XmxMakeErrorDialog (win->save_hotlist_win,
 			  final, "Save Error" );
@@ -1400,7 +1398,7 @@ static XmxCallback (load_hot_cb)
 {
   char *fname = NULL, efname[MO_LINE_LENGTH];
   FILE *fp;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   XtUnmanageChild (win->load_hotlist_win);
   mo_busy ();
@@ -1419,10 +1417,10 @@ static XmxCallback (load_hot_cb)
 		buf=tmpbuf;
 	}
 
-	final_len=30+((!efname || !*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
+	final_len=30+((!*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
 	final=(char *)calloc(final_len,sizeof(char));
 
-	sprintf(final,"\nUnable to open hotlist:\n   %s\n\nOpen Error:\n   %s\n" ,(!efname||!*efname?" ":efname),buf);
+	sprintf(final,"\nUnable to open hotlist:\n   %s\n\nOpen Error:\n   %s\n" ,(!*efname?" ":efname),buf);
 
 	XmxMakeErrorDialog (win->load_hotlist_win,
 			  final, "Open Error" );
@@ -1529,8 +1527,8 @@ static void delete_hot_from_list (mo_hotlist *list, mo_hot_item *hotnode,
 static XmxCallback (remove_confirm_cb)
 {
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
-  int position = XmxExtractToken ((int)client_data);
+    (XmxExtractUniqid ((int)(long)client_data));
+  int position = XmxExtractToken ((int)(long)client_data);
 
   if (position)
     {
@@ -1591,11 +1589,11 @@ static mo_status mo_delete_position_from_current_hotlist (mo_window *win,
 static XmxCallback (mailhot_win_cb)
 {
   mo_window *win = mo_fetch_window_by_id
-    (XmxExtractUniqid ((int)client_data));
+    (XmxExtractUniqid ((int)(long)client_data));
   char *to, *subj;
   FILE *fp;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->mailhot_win);
@@ -1760,9 +1758,9 @@ mo_hot_item *hotnode;
 
 static XmxCallback (hotlist_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->hotlist_win);
@@ -1961,7 +1959,7 @@ static XmxCallback (hotlist_win_cb)
 
 static XmxCallback (hotlist_list_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   XmListCallbackStruct *cs = (XmListCallbackStruct *)call_data;
 
   URL_Include_Set(win,0,0);

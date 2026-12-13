@@ -357,7 +357,10 @@ MakeImage(dsp, data, width, height, depth, img_info, clip)
 {
 	int linepad, shiftnum;
 	int shiftstart, shiftstop, shiftinc;
-        int bytesperline,bpp;
+        int bytesperline;
+#ifdef NEW
+        int bpp;
+#endif
 	int temp;
 	int w, h;
 	XImage *newimage;

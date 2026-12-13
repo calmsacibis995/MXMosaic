@@ -288,7 +288,7 @@ XtAppContext app_context;
 Widget toplevel;
 Widget view = NULL;  /* HORRIBLE HACK @@@@ */
 int Vclass;  /* visual class for 24bit support hack */
-/*AppData Rdata;  /* extern'd in mosaic.h */
+/*AppData Rdata;  -- extern'd in mosaic.h */
 char *global_xterm_str;  /* required for HTAccess.c now */
 
 char *uncompress_program;
@@ -436,7 +436,6 @@ XColor fg_color, bg_color;
 
 static Cursor busy_cursor;
 static int busy = 0;
-static Widget *busylist = NULL;
 char *cached_url = NULL;
 
 /* Forward declaration of test predicate. */
@@ -448,17 +447,12 @@ int anchor_visited_predicate (Widget, char *);
    open a starting window. */
 int defer_initial_window;
 
-/* Pixmaps for interrupt button. */
-static Pixmap xmosaic_up_pix, xmosaic_left_pix, xmosaic_down_pix, xmosaic_right_pix;
-
 #define MAX_BUSY_CURSORS 9
 int numCursors=MAX_BUSY_CURSORS;
 /* Pixmaps for the busy cursor animation */
 static Cursor busyCursor[MAX_BUSY_CURSORS
 ];
 
-/* Pixmaps for security button. */
-static Pixmap security_pix;
 extern Pixmap toolbarBack, toolbarForward, toolbarHome, toolbarReload,
     toolbarOpen, toolbarSave, toolbarClone, toolbarNew, toolbarClose,
     toolbarBackGRAY, toolbarForwardGRAY,
@@ -711,9 +705,7 @@ mo_window *win = NULL;
 
 void createBusyCursors(Widget bob) {
 
-int i;
 Pixmap pmap,mmap;
-Pixmap imap,imaskmap;
 XColor ccell1,ccell_fg,ccell_bg;
 
 /*
@@ -1021,9 +1013,8 @@ char buf[BUFSIZ];
 
 static XmxCallback (url_field_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *url,*xurl;
-  XmTextVerifyCallbackStruct *cbs = (XmTextVerifyCallbackStruct *) call_data;
 
   if(!get_pref_boolean(eFOCUS_FOLLOWS_MOUSE))
     XtSetKeyboardFocus(win->base, win->view);
@@ -1069,7 +1060,7 @@ static XmxCallback (anchor_cb)
   char *href, *reftext;
 /*  char *access;*/
   static char *referer = NULL;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   XButtonReleasedEvent *event =
     (XButtonReleasedEvent *)(((WbAnchorCallbackData *)call_data)->event);
   int force_newwin = (event->button == Button2 ? 1 : 0);
@@ -1253,7 +1244,6 @@ XmxCallback (submit_form_callback)
   WbFormCallbackData *cbdata = (WbFormCallbackData *)call_data;
   int do_post_urlencoded = 0;
   int plaintext=0;
-  char *entity=NULL;
 
   if (!cbdata)
     return;
@@ -1300,9 +1290,6 @@ XmxCallback (submit_form_callback)
   /* Grab enctype if it's there. */
   if (cbdata->enctype && *(cbdata->enctype))
     enctype = cbdata->enctype;
-  /* Grab encentity if it's there and we have an enctype. */
-  if (enctype && cbdata->enc_entity && *(cbdata->enc_entity))
-    entity = cbdata->enc_entity;
 
 #ifndef DISABLE_TRACE
   if (srcTrace) {
@@ -1481,7 +1468,6 @@ void UpdateButtons (Widget w)
 /*SWP 7/3/95*/
 void mo_gui_check_security_icon_in_win(int type, mo_window *win) {
 
-int ret;
 Pixmap pix;
 static int current=HTAA_NONE;
 
@@ -1533,6 +1519,8 @@ static int current=HTAA_NONE;
 			current=type;
 			break;
 	}
+
+	(void) current;
 
 	if ((char *)pix != NULL) {
 		DrawSecurityPixmap (win->security, pix);
@@ -1668,8 +1656,8 @@ void mo_presentation_mode(mo_window *win) {
  ****************************************************************************/
 static XmxEventHandler (mo_view_keypress_handler)
 {
-/*  char url[128]; /* buffer for news io */
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+/*  char url[128]; -- buffer for news io */
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   int _bufsize = 3, _count;
   char _buffer[3];
   KeySym _key;
@@ -1687,7 +1675,7 @@ static XmxEventHandler (mo_view_keypress_handler)
   /* I don't know why this is necessary but for some reason the rbm was making
      the above function return 0 as the _key, this fixes it -- TPR */
   if(!_key)
-    _key = XKeycodeToKeysym(XtDisplay(win->view), event->xkey.keycode, 0);
+    _key = XLookupKeysym(&(event->xkey), 0);
 
   /* Insert trailing Nil. */
   _buffer[_count] = '\0';
@@ -1839,7 +1827,9 @@ static XmxEventHandler (mo_view_keypress_handler)
 	      }
 	  }
 	else
+	  {
           mo_forward_node (win);
+          }
           break;
 
       case XK_H: /* Hotlist */
@@ -1994,9 +1984,7 @@ static void DrawMeter(Widget meter, XtPointer client, XtPointer call)
     int l;
     char *ss;
     char s[256];
-    static int last_len=0;
     int current_len;
-    int resize=0;
     static char *finished="100%";
 
     if (!get_pref_boolean(eMETER)) {
@@ -2006,7 +1994,6 @@ static void DrawMeter(Widget meter, XtPointer client, XtPointer call)
     gc = XtGetGC( meter,0,NULL);
 
     if(win->meter_width== -1) {
-	resize=1;
 	ResizeMeter(meter,(XtPointer)win,NULL);
     }
 
@@ -2082,8 +2069,6 @@ static void DrawMeter(Widget meter, XtPointer client, XtPointer call)
 			    ss, l);
 	}
     }
-
-    last_len=current_len;
 
     XtReleaseGC(meter,gc);
 }
@@ -2385,13 +2370,15 @@ void mo_tool_detach_cb(Widget wx, XtPointer cli, XtPointer call)
             XtUnmanageChild(win->encrypt);
             XtDestroyWidget(win->encrypt);
         }
+        h = win->toolbarorientation ? 640 : 40;
+        w = win->toolbarorientation ? 40 : 640;
         win->toolbarwin = XtVaCreatePopupShell
             ("ToolBox",
 /*             topLevelShellWidgetClass,*/
              xmDialogShellWidgetClass,
              win->base,
-             XmNminHeight, h = win->toolbarorientation?640:40,
-             XmNminWidth, w = win->toolbarorientation?40:640,
+             XmNminHeight, h,
+             XmNminWidth, w,
              XmNmaxHeight, h,
              XmNmaxWidth, w,
              XmNheight, h,
@@ -2578,8 +2565,7 @@ void mo_make_globe(mo_window *win, Widget parent, int small)
 /* create topform and fill it with toolbar bits'n'pieces */
 Widget mo_fill_toolbar(mo_window *win, Widget top, int w, int h)
 {
-    int tmp = 25;
-    Widget rightform, tearbutton, btn;
+    Widget tearbutton;
     int i,vert = win->toolbarorientation && win->toolbardetached;
     int textbuttons = win->texttools;
     int long_text = get_pref_boolean(eUSE_LONG_TEXT_NAMES);
@@ -2750,9 +2736,9 @@ static mo_status mo_fill_window (mo_window *win)
 {
   Widget up, dn;
   int linkup, topatt, botatt;
-  Widget form,topform,botform;
-  Widget rightform,title_label,url_label;
-  int i,globe,height;
+  Widget form;
+  Widget title_label,url_label;
+  int i,globe;
   char *s;
   static char *pres_slab=NULL;
   static char *kiosk_slab=NULL;
@@ -3349,7 +3335,6 @@ void mo_sync_windows(mo_window *win, mo_window *parent)
 static mo_window *mo_open_window_internal (Widget base, mo_window *parent)
 {
   mo_window *win;
-  Widget dialog_pixmap;
   int i;
 
   win = (mo_window *)malloc (sizeof (mo_window));
@@ -3815,7 +3800,9 @@ static XmxCallback (fire_er_up)
   mo_window *win;
   char *init_document;
   char *fname=NULL;
+#ifdef SAM
   int cnt=0;
+#endif
 
 /* Pick up default or overridden value out of X resources. */
   home_document = get_pref_string(eHOME_DOCUMENT);
@@ -4010,11 +3997,10 @@ static int mo_error_handler (Display *dsp, XErrorEvent *event)
 
 void setup_imagekill(void) {
 
-    char *home_ptr, *home;
-    struct passwd *pwdent;
+    char *home;
     char imageselect_file_pathname[512];
     FILE *fp;
-    long i,j, cnt, num_delay_sites=0, num_kill_sites=0;
+    long i,j, num_delay_sites=0, num_kill_sites=0;
     char buf[512];
 
 
@@ -4131,8 +4117,6 @@ void mo_do_gui (int argc, char **argv)
     int color_set = 0;
     char* display_name = getenv("DISPLAY");
     Display* dpy;
-    XrmDatabase intDB,appDB;
-    Widget intWidget;
     int i;
 
         /* for prefs - DXP */
@@ -4353,11 +4337,11 @@ splash_goto:
         Pixmap splashpix;
         GC gc;
         XGCValues values;
-        XColor ccell1, ccell_fg;
+        XColor ccell_fg;
 
         int x,y;
         XWindowAttributes war;
-        Widget sform, spixwid;
+        Widget sform;
         XFontStruct *font;
         char s[64];
 
@@ -4448,7 +4432,7 @@ splash_goto:
                     s, l);
 
 
-        spixwid = XtVaCreateManagedWidget(" ", xmLabelWidgetClass,
+        XtVaCreateManagedWidget(" ", xmLabelWidgetClass,
                                           sform,
                                           XmNlabelType, XmPIXMAP,
                                           XmNlabelPixmap, splashpix,

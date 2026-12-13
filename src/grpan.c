@@ -163,7 +163,6 @@ static char *EscapeStuff(char *title)
  ****************************************************************************/
 char *mo_fetch_grpan_links (char *url)
 {
-  char *request;
   char *ttxt, *ttxthead;
   char *post_data, *status_ptr;
 
@@ -270,7 +269,6 @@ mo_status mo_new_grpan (char *url, char *title, char *author, char *text)
   else
     {
       char *post_data;
-      char *request;
       char *ttxt, *ttxthead;
       time_t foo = time (NULL);
       char *ts = ctime (&foo);
@@ -311,6 +309,7 @@ mo_status mo_new_grpan (char *url, char *title, char *author, char *text)
 				   "application/x-www-form-urlencoded",
 				   post_data, &ttxthead);
       free(post_data);
+      (void) ttxt;
 
       /* /amb */
 
@@ -376,6 +375,7 @@ mo_status mo_audio_grpan (char *url, char *title, char *author,
 	      get_pref_string(eANNOTATION_SERVER), url, Etitle, Euser, ts, len);
       ttxt = grpan_doit("ANN_SET ", request, data, len, &ttxthead);
       free(request);
+      (void) ttxt;
       if (Etitle != NULL)
         {
           free(Etitle);
@@ -429,10 +429,11 @@ mo_status mo_modify_grpan (char *url, char *title, char *author, char *text)
           return mo_fail;
         }
       sprintf(request,
-              "grpan://%s/url=\"%s\";title=\"%s\";user=\"%s\";date=%s;length=%d;=",
-	      get_pref_string(eANNOTATION_SERVER), url, Etitle, Euser, ts, strlen(text));
+              "grpan://%s/url=\"%s\";title=\"%s\";user=\"%s\";date=%s;length=%lu;=",
+	      get_pref_string(eANNOTATION_SERVER), url, Etitle, Euser, ts, (unsigned long) strlen(text));
       ttxt = grpan_doit("ANN_CHANGE ", request, text, (strlen(text) + 1), &ttxthead);
       free(request);
+      (void) ttxt;
       if (Etitle != NULL)
         {
           free(Etitle);
@@ -473,6 +474,7 @@ mo_status mo_delete_grpan (char *url)
 	 get_pref_string(eANNOTATION_SERVER), url);
       ttxt = grpan_doit("ANN_DELETE ", request, (char *)NULL, 0, &ttxthead);
       free(request);
+      (void) ttxt;
       return(mo_succeed);
     }
 }

@@ -516,7 +516,7 @@ mo_status mo_dump_history (mo_window *win)
   if (srcTrace) {
 
   fprintf (stderr, "----------------- history -------------- \n");
-  fprintf (stderr, "HISTORY is 0x%08x\n", win->history);
+  fprintf (stderr, "HISTORY is 0x%08lx\n", (unsigned long) win->history);
   for (node = win->history; node != NULL; node = node->next)
     {
       fprintf (stderr, "NODE %d %s\n", node->position, node->url);
@@ -563,11 +563,11 @@ static void mo_load_history_list (mo_window *win, Widget list)
 
 static XmxCallback (mailhist_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *to, *subj;
   FILE *fp;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->mailhist_win);
@@ -707,9 +707,9 @@ static mo_status mo_post_mailhist_win (mo_window *win)
 
 static XmxCallback (history_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->history_win);
@@ -731,7 +731,7 @@ static XmxCallback (history_win_cb)
 
 static XmxCallback (history_list_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   XmListCallbackStruct *cs = (XmListCallbackStruct *)call_data;
 
   mo_visit_position (win, cs->item_position);

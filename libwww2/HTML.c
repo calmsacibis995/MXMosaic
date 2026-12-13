@@ -172,7 +172,7 @@ PRIVATE void HTML_write ARGS3(HTStructured *, me, WWW_CONST char*, s, int, l)
 {
     WWW_CONST char* p;
     WWW_CONST char* e = s+l;
-    for (p=s; s<e; p++) HTML_put_character(me, *p);
+    for (p=s; p<e; p++) HTML_put_character(me, *p);
 }
 
 

@@ -817,8 +817,7 @@ char *line; 	/* GET request line */
 char *retText;	/* text to be returned to cci client */
 {
 char *s;
-char *actionID,*end,*next,*startstop, *tmp;
-int output/*,absRel*/;
+char *actionID,*end,*next, *tmp;
 int retCode;
 int status;
 
@@ -1040,7 +1039,6 @@ char *line;
 char *retText;
 {
 char *fileName;
-char *url;
 char *s;
 char *end;
 int retCode;
@@ -1276,7 +1274,7 @@ FILE *fp;
                 return(MCCI_FAIL);
                 }
 
-	sprintf(buff,"Content-Length: %ld \r\n",fileInfo.st_size);
+	sprintf(buff,"Content-Length: %ld \r\n",(long)fileInfo.st_size);
 	length = strlen(buff);
         if (length != NetServerWrite(client,buff,length)) {
                 return(MCCI_FAIL);

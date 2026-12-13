@@ -69,8 +69,8 @@ ReadProxies(char *filename)
 {
 	FILE *fp;
 	char buf[BUFLEN], *psb;
-	struct Proxy *head, *cur, *next, *p;
-	struct ProxyDomain *pCurList, *pNewDomain;
+	struct Proxy *head, *cur, *p;
+	struct ProxyDomain *pCurList;
 	extern void FreeProxy();
 
 	if ((fp = fopen(filename,"r")) == NULL)
@@ -180,7 +180,7 @@ ReadNoProxies(char *filename)
 {
 	FILE *fp;
 	char buf[BUFLEN], *psb;
-	struct Proxy *head, *cur, *next, *p;
+	struct Proxy *head, *cur, *p;
 	extern void FreeProxy();
 
 	if ((fp = fopen(filename,"r")) == NULL)

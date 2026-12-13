@@ -159,17 +159,15 @@ ShowNoProxyDialog(mo_window *win)
 void
 PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 {
-	Widget main_form, proxy_form, action_area, text_form;
+	Widget main_form, action_area;
 	Widget add, edit, remove, dismiss, help;
 	Widget save;
 	Widget scrolled;
 
-	int size, i, n;
+	int n;
 	Arg args[20];
 
-	XmStringTable string_list;
-	struct Proxy *pCurrent;
-	static struct EditInfo *pEditInfo, *pAddInfo;
+	static struct EditInfo *pEditInfo;
 
 	XFontStruct *font;
 	XmFontList *fontlist;
@@ -315,8 +313,9 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 	XtSetArg(args[n], XmNrightAttachment, XmATTACH_FORM); n++;
 	XtSetArg(args[n], XmNbottomAttachment, XmATTACH_WIDGET); n++;
 	XtSetArg(args[n], XmNbottomWidget, action_area); n++;
-	if (font)
+	if (font) {
 		XtSetArg(args[n], XmNfontList, fontlist); n++;
+	}
 
 	scrolled = XmCreateScrolledList(main_form, "proxy_info", args, n);
 
@@ -456,7 +455,6 @@ CallRemoveProxyDomain(Widget w, XtPointer client, XtPointer call)
 XmString
 GetStringFromScrolled(Widget w)
 {
-	struct Proxy *p;
 	int selected_count;
 	XmStringTable selected_table;
 
@@ -478,19 +476,15 @@ XtPointer client;
 XtPointer call;
 int type;
 {
-	Widget text_form, form, protocol, address, port, trans;
-	Widget trans_rc, label;
-	Widget main_form, rc, rc2, rc3;
+	Widget text_form, form;
+	Widget main_form, rc, rc2;
 	Widget action_area, sep, dismiss, help;
 	Widget commit;
 
-	static Widget  add, remove, edit;
-
-	XmString trans_string, http_string, cci_string, selected_string;
+	XmString selected_string;
 	char *selected_text;
 
-	struct EditInfo *pEditInfo, *pEditDomainInfo, *pAddDomainInfo;
-	struct InfoFields *IF;
+	struct EditInfo *pEditInfo;
 
 	static int fEditProxyDialog = 0;
 
@@ -631,7 +625,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	address = XtVaCreateManagedWidget("Address",
+	XtVaCreateManagedWidget("Address",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -654,7 +648,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	port = XtVaCreateManagedWidget("Port",
+	XtVaCreateManagedWidget("Port",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -701,22 +695,22 @@ XtPointer client;
 XtPointer call;
 int type;
 {
-	Widget text_form, form, protocol, address, port, alive, trans;
+	Widget text_form, form;
 	Widget trans_rc, label;
 	Widget main_form, rc, rc2, rc3;
 	Widget action_area, sep, dismiss, help;
 	Widget commit;
 
-	static Widget  add, remove, edit;
+	static Widget add, remove, edit;
 
-	XmString trans_string, http_string, cci_string, selected_string;
+	XmString selected_string;
 	char *selected_text;
 
-	struct EditInfo *pEditInfo, *pEditDomainInfo, *pAddDomainInfo;
-	struct InfoFields *IF;
+	struct EditInfo *pEditInfo;
 
 #ifdef OTHER_TRANSPORT
 	int trans_val;
+	XmString trans_string, http_string, cci_string;
 #endif
 
 	static int fEditProxyDialog = 0;
@@ -859,7 +853,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	protocol = XtVaCreateManagedWidget("Scheme",
+	XtVaCreateManagedWidget("Scheme",
 		xmLabelWidgetClass, form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -892,7 +886,7 @@ int type;
 		XmNalignment, XmALIGNMENT_BEGINNING,
 		NULL);
 
-	address = XtVaCreateManagedWidget("Address",
+	XtVaCreateManagedWidget("Address",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_WIDGET,
 		XmNtopWidget, label,
@@ -925,7 +919,7 @@ int type;
 		XmNalignment, XmALIGNMENT_BEGINNING,
 		NULL);
 
-	port = XtVaCreateManagedWidget("Port",
+	XtVaCreateManagedWidget("Port",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_WIDGET,
 		XmNtopWidget, label,
@@ -1098,7 +1092,7 @@ XtPointer call;
 int type;
 {
 	Widget main_form, action_area, sep, dismiss, commit, help;
-	Widget rc, form, domain;
+	Widget rc, form;
 
 	XmString selected_string;
 	char *selected_text;
@@ -1224,7 +1218,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	domain = XtVaCreateManagedWidget("Scheme Info",
+	XtVaCreateManagedWidget("Scheme Info",
 		xmLabelWidgetClass, form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -1264,10 +1258,7 @@ int type;
 void
 ShowProxyList(struct EditInfo *pEditInfo)
 {
-	Widget scrolled;
 	struct Proxy *proxy;
-
-	scrolled = pEditInfo->scrolled;
 
 	proxy = pEditInfo->proxy_list;
 
@@ -1417,7 +1408,7 @@ struct Proxy *
 FindProxyEntry(struct EditInfo *pEditInfo, char *txt)
 {
 	struct Proxy *p;
-	int i, fProxy;
+	int fProxy;
 	char proxy[30], address[50], port[8], *ptr;
 
 	fProxy = pEditInfo->fProxy;
@@ -1473,13 +1464,12 @@ FindProxyDomainEntry(struct ProxyDomain *pDomain, char *txt)
 			return p;
 		p = p->next;
 	}
+	return NULL;
 }
 
 void
 FillProxyText(struct EditInfo *p)
 {
-	XmString string;
-
 	ClearProxyText(p);
 	if (p->IF->proxy_text)
 		XmTextSetString(p->IF->proxy_text, p->editing->scheme);
@@ -1554,13 +1544,18 @@ Widget w;
 XtPointer client;
 XtPointer call;
 {
+#ifdef OTHER_TRANSPORT
 	Widget label;
 	XmString label_string;
+#endif
 
 	struct EditInfo *pEditInfo;
 	struct Proxy *p;
 
-	char *proxy, *addr, *port, *trans;
+	char *proxy, *addr, *port;
+#ifdef OTHER_TRANSPORT
+	char *trans;
+#endif
 
 	pEditInfo = (struct EditInfo *)client;
 
@@ -1819,7 +1814,6 @@ WriteProxies(Widget w, XtPointer client, XtPointer call)
 	FILE *fp;
 	int flag;
 	char msgbuf[256];
-	extern XtAppContext app_context;
 
 	pEditInfo = (struct EditInfo *)client;
 

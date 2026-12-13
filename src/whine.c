@@ -66,10 +66,10 @@ Thanks in advance for your comments and feedback.";
 
 static XmxCallback (whine_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *msg, subj[1024];
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:
       XtUnmanageChild (win->whine_win);

@@ -79,8 +79,6 @@ static mo_status mo_handle_ftpremove (mo_window *win, char *urlNsite);
 /*---------------------  mo_handle_ftpput ---------------------------------*/
 mo_status mo_handle_ftpput(mo_window *win)
 {
- int length;
- char site[MAX_BUF_LEN+1], *cptr;
  char tbuf[MAX_BUF_LEN+1];
 
  if (!win->current_node)
@@ -107,7 +105,7 @@ static XmxCallback (ftpput_win_cb)
   Widget fsbList;
   XmString st;
   XmStringTable selected_items;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   XtUnmanageChild (win->ftpput_win);  /* Down with the box */
   fsbList = XmFileSelectionBoxGetChild (win->ftpput_win, XmDIALOG_LIST);
@@ -212,11 +210,11 @@ mo_status mo_handle_ftpmkdir(mo_window *win)
 /*---------------------  mo_post_ftpmkdir_window ---------------------------------*/
 static XmxCallback (ftpmkdir_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *dirpath, tbuf[MAX_BUF_LEN+1];
   int ret;
 
-  switch (XmxExtractToken ((int)client_data)) {
+  switch (XmxExtractToken ((int)(long)client_data)) {
 
   case 0: /* Create dir */
     XtUnmanageChild (win->ftpmkdir_win);
@@ -318,10 +316,13 @@ static mo_status mo_handle_ftpremove (mo_window *win, char *urlNsite)
       if (ret != -2) { /* If the user interrupted us, forget about telling them */
 	sprintf(tbuf, "FTP Remove Failed!  The file could not be removed.");
 	application_user_info_wait(tbuf);
+        return mo_fail;
       }
     } else {
       mo_reload_window_text (win, 0);
     }
+
+    return mo_succeed;
 }
 
 

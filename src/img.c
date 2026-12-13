@@ -334,8 +334,8 @@ ImageInfo *ImageResolve (Widget w, char *src, int noload, char *wid, char *hei)
 foundit:
 #ifndef DISABLE_TRACE
     if (srcTrace)
-        fprintf (stderr, "[ImageResolve] hello! win 0x%08x\n",
-                 win);
+        fprintf (stderr, "[ImageResolve] hello! win %p\n",
+                 (void *) win);
 #endif
 
 
@@ -500,8 +500,8 @@ stuffcache:
 
 #ifndef DISABLE_TRACE
       if (srcTrace)
-        fprintf (stderr, "[ImageResolve] Did hdfGrokImage, got back 0x%08x\n",
-                 img_data);
+        fprintf (stderr, "[ImageResolve] Did hdfGrokImage, got back %p\n",
+                 (void *) img_data);
 #endif
 
       if (!img_data)
@@ -583,7 +583,7 @@ stuffcache:
 #ifndef DISABLE_TRACE
 	if (srcTrace)
 		fprintf (stderr,
-			 "[ImageResolve] Did ReadBitmap, got 0x%08x\n", data);
+			 "[ImageResolve] Did ReadBitmap, got %p\n", (void *) data);
 #endif
 
 	/* if we have a transparent background, prepare for it */
@@ -825,8 +825,8 @@ int found_bg=0;
 
 #ifndef DISABLE_TRACE
   if (srcTrace)
-    fprintf (stderr, "[ImageResolve] Doing mo_cache_data on '%s', 0x%08x\n",
-             src, img_data);
+    fprintf (stderr, "[ImageResolve] Doing mo_cache_data on '%s', %p\n",
+             src, (void *) img_data);
 #endif
 
   mo_cache_data (src, (void *)img_data, 0);
@@ -877,7 +877,7 @@ static ImageInfo *DelayedImageResolve (Widget w, char *src)
 
 #ifndef DISABLE_TRACE
   if (srcTrace)
-    fprintf (stderr, "[DelayedImageResolve] Returning 0x%08x\n", img);
+    fprintf (stderr, "[DelayedImageResolve] Returning %p\n", (void *) img);
 #endif
 
 /* need this here now...but may make other stuff look cheeeezy -- SWP */
@@ -894,7 +894,7 @@ mo_status mo_free_image_data (void *ptr)
 
 #ifndef DISABLE_TRACE
   if (srcTrace)
-    fprintf (stderr, "[mo_free_image_info] Freeing 0x%08x\n", img);
+    fprintf (stderr, "[mo_free_image_info] Freeing %p\n", (void *) img);
 #endif
 
   if (!img)

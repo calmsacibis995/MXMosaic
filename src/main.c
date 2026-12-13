@@ -183,9 +183,6 @@ static MO_SIGHANDLER_RETURNTYPE FatalProblem
 int
 main(int argc, char **argv, char **envp)
 {
-  FILE *fp;
-  int i;
-
 #ifdef PRERELEASE
   printf("MXMosaic %s %s (%s)\n", MO_VERSION_STRING, MO_BETA_STRING, MO_MACHINE_TYPE);
 #else

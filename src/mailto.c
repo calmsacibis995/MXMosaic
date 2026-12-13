@@ -89,7 +89,7 @@ static XmxCallback (include_fsb_cb)
   FILE *fp;
   char line[MO_LINE_LENGTH], *status;
 
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
 
   if (!win)
     return;
@@ -116,11 +116,11 @@ static XmxCallback (include_fsb_cb)
                 buf=tmpbuf;
 	}
 
-        final_len=30+((!efname || !*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
+        final_len=30+((!*efname?3:strlen(efname))+13)+15+(strlen(buf)+13);
         final=(char *)calloc(final_len,sizeof(char));
 
         strcpy(final,"\nUnable to Open File:\n");
-        sprintf(final+strlen(final),"   %s\n",(!efname || !*efname?" ":efname));
+        sprintf(final+strlen(final),"   %s\n",(!*efname?" ":efname));
         sprintf(final+strlen(final),"\nOpen Error:\n");
         sprintf(final+strlen(final),"   %s\n",buf);
 
@@ -156,12 +156,12 @@ static XmxCallback (include_fsb_cb)
 
 static XmxCallback (mailto_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *msg, *subj, *to;
   long pos;
 
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:  /* send */
       XtUnmanageChild (win->mailto_win);
@@ -225,10 +225,10 @@ static XmxCallback (mailto_win_cb)
 
 static XmxCallback (mailto_form_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   char *subj, *to, *namestr;
 
-  switch (XmxExtractToken ((int)client_data))
+  switch (XmxExtractToken ((int)(long)client_data))
     {
     case 0:  /* send */
       XtUnmanageChild (win->mailto_form_win);
@@ -498,9 +498,7 @@ char *b=NULL;
 mo_status mo_post_mailto_form_win (char *to_address, char *subject)
 {
   mo_window *win = current_win;
-  FILE *fp;
-  long pos;
-  char namestr[1024],tmp[1024],*buf=NULL;
+  char namestr[1024],*buf=NULL;
 
   if (!do_post) {
 	return(mo_fail);

@@ -178,7 +178,6 @@ static char *TitleText;
 static char *TextAreaBuf;
 static struct mark_up *Last;
 static FormInfo *CurrentForm;
-static MapInfo *CurrentMap=NULL; /* csi stuff -- swp */
 static SelectInfo *CurrentSelect;
 static int Superscript;             /* amb */
 static int Subscript;
@@ -1946,7 +1945,7 @@ BulletPlace(hw, x, y)
 	HTMLWidget hw;
 	int *x, *y;
 {
-	int width, l_height;
+	int l_height;
 
 	/*
 	 * Save the font's line height, and set your own for this
@@ -1966,7 +1965,6 @@ BulletPlace(hw, x, y)
 	}
 
 	NeedSpace = 0;
-	width = hw->html.font->max_bounds.width;
 	SetElement(hw, E_BULLET, hw->html.font, *x, *y, (char *)NULL, NULL, NULL,IMAGE_DEFAULT_BORDER);
 	LineHeight = l_height;
 /*
@@ -2724,6 +2722,7 @@ int extra;
 
 	*x += Current->width + 1;
 	LineFeed(hw, x, y);
+	return 0;
 }
 
 /*
@@ -3476,8 +3475,7 @@ int *x, *y;
 {
 	struct mark_up *mark;
 	XFontStruct *font;
-	int type, width, curCoord;
-	char *tptr,*cptr,*endptr;
+	int type, width;
 
 	mark = *mptr;
 	type = mark->type;
@@ -4909,7 +4907,7 @@ FormatAll(hw, Fwidth)
 	if (htmlwTrace) {
 #ifndef VMS
 		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "FormatAll enter (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		fprintf(stderr, "FormatAll enter (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
 #else
                 fprintf(stderr, "FormatAll enter (%s)\n", asctime(localtime(&clock)));
 #endif
@@ -5125,7 +5123,7 @@ FormatAll(hw, Fwidth)
 	if (htmlwTrace) {
 #ifndef VMS
 		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "FormatAll exit (%d.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		fprintf(stderr, "FormatAll exit (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
 #else
                 fprintf(stderr, "FormatAll exit (%s)\n", asctime(localtime(&clock)));
 #endif
@@ -5250,8 +5248,6 @@ PartialRefresh(hw, eptr, start_pos, end_pos, fg, bg)
 	int tlen;
 	int x, y, width;
 	int partial, descent;
-	unsigned long valuemask;
-	XGCValues values;
 	XmString ttd;
 	XmFontList tftd;
 	
@@ -5810,7 +5806,7 @@ XGCValues values;
 						XCreatePixmapFromBitmapData
 							(XtDisplay(hw),
 							 XtWindow(hw->html.view),
-							 eptr->pic_data->clip_data,
+							 (char *) eptr->pic_data->clip_data,
 							 eptr->pic_data->width,
 							 eptr->pic_data->height,
 							 1,
@@ -6006,7 +6002,6 @@ PlaceLine(hw, line)
 	int line;
 {
 	struct ele_rec *eptr;
-	XGCValues values;
 
 	/*
 	 * Item list for this line
@@ -6576,7 +6571,6 @@ ParseTextToPrettyString(hw, elist, startp, endp, start_pos, end_pos,
 	int space_width;
 	int lmargin;
 {
-	int line;
 	int newline;
 	int lead_spaces;
 	int epos;
@@ -6654,7 +6648,6 @@ ParseTextToPrettyString(hw, elist, startp, endp, start_pos, end_pos,
 	lead_spaces = 0;
 	last = start;
 	eptr = start;
-	line = eptr->line_number;
 	while ((eptr != NULL)&&(eptr != end))
 	{
 		/*

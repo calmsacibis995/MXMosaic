@@ -165,7 +165,6 @@ int rind(char *s, char c) {
 
 void send_fd(FILE *f, FILE *fd)
 {
-    int num_chars=0;
     char c;
 
     while (1) {

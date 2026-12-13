@@ -584,8 +584,8 @@ FUNC(xpmHashTableFree, void, (xpmHashTable * table));
 FUNC(xpmHashSlot, xpmHashAtom *, (xpmHashTable * table, char *s));
 FUNC(xpmHashIntern, int, (xpmHashTable * table, char *tag, void *data));
 
-#define HashAtomData(i) ((void *)i)
-#define HashColorIndex(slot) ((unsigned int)((*slot)->data))
+#define HashAtomData(i) ((void *)(long)(i))
+#define HashColorIndex(slot) ((unsigned int)(long)((*slot)->data))
 #define USE_HASHTABLE (cpp > 2 && ncolors > 4)
 
 #ifdef NEED_STRDUP

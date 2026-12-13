@@ -148,7 +148,6 @@ static mo_status mo_uncache_image_data (cached_data *cd);
 static int mo_kbytes_in_image_data (void *image_data);
 static int notExpired(char *lastdate);
 static int hash_url (char *url);
-static void dump_bucket_counts (void);
 static void add_url_to_bucket (int buck, char *url, char *lastdate);
 static int been_here_before (char *url);
 static void mo_read_global_history (char *filename);
@@ -214,23 +213,6 @@ static int hash_url (char *url)
     val += url[(i * val + 7) % len];
 
   return val % HASH_TABLE_SIZE;
-}
-
-/* Each bucket in the hash table maintains a count of the number of
-   entries contained within; this function dumps that information
-   out to stdout. */
-static void dump_bucket_counts (void)
-{
-  int i;
-
-#ifndef DISABLE_TRACE
-  for (i = 0; i < HASH_TABLE_SIZE; i++)
-	if (cacheTrace) {
-		fprintf (stdout, "Bucket %03d, count %03d\n", i, hash_table[i].count);
-	}
-#endif
-
-  return;
 }
 
 /* Assume url isn't already in the bucket; add it by
@@ -626,7 +608,7 @@ void *mo_fetch_cached_image_data (char *url)
               {
 #ifndef DISABLE_TRACE
                 if (cacheTrace)
-                  fprintf (stderr, "[mo_fetch_cached_image_data] Hit for '%s', data 0x%08x\n", url, l->cached_data->image_data);
+                  fprintf (stderr, "[mo_fetch_cached_image_data] Hit for '%s', data %p\n", url, (void *) l->cached_data->image_data);
 #endif
                 l->cached_data->last_access = access_counter++;
                 return l->cached_data->image_data;
@@ -737,8 +719,8 @@ mo_status mo_cache_data (char *url, void *info, int type)
     {
 #ifndef DISABLE_TRACE
       if (cacheTrace)
-        fprintf (stderr, "[mo_cache_data] Caching '%s', data 0x%08x\n",
-                 url, info);
+        fprintf (stderr, "[mo_cache_data] Caching '%s', data %p\n",
+                 url, (void *) info);
 #endif
       mo_cache_image_data (l->cached_data, info);
     }
@@ -846,8 +828,8 @@ static mo_status mo_dump_cached_cd_array (void)
     {
       if (cached_cd_array[i])
 	if (cacheTrace) {
-		fprintf (stderr, "  %02d data 0x%08x last_access %d\n", i,
-			 cached_cd_array[i]->image_data,
+		fprintf (stderr, "  %02d data %p last_access %d\n", i,
+			 (void *) cached_cd_array[i]->image_data,
 			 cached_cd_array[i]->last_access);
 	}
       else
@@ -876,8 +858,8 @@ static mo_status mo_init_cached_cd_array (void)
 
 #ifndef DISABLE_TRACE
   if (cacheTrace)
-    fprintf (stderr, "[mo_init] Did it 0x%08x -- allocated %d pointers.\n",
-             cached_cd_array,
+    fprintf (stderr, "[mo_init] Did it %p -- allocated %d pointers.\n",
+             (void *) cached_cd_array,
              size_of_cached_cd_array);
 #endif
 
@@ -899,9 +881,9 @@ static mo_status mo_grow_cached_cd_array (void)
 
 #ifndef DISABLE_TRACE
   if (cacheTrace)
-    fprintf (stderr, "[grow] cached_cd_array 0x%08x, size_of_cached_cd_array 0x%08x, sum 0x%08x\n",
-             cached_cd_array, size_of_cached_cd_array,
-             cached_cd_array + size_of_cached_cd_array);
+    fprintf (stderr, "[grow] cached_cd_array %p, size_of_cached_cd_array %d, sum %p\n",
+             (void *) cached_cd_array, size_of_cached_cd_array,
+             (void *) (cached_cd_array + size_of_cached_cd_array));
 #endif
 /*  bzero ((char *)(cached_cd_array + size_of_cached_cd_array),
          CHUNK_OF_IMAGES * sizeof (cached_cd_array[0]));*/
@@ -959,8 +941,8 @@ static mo_status mo_sort_cached_cd_array (void)
 #ifndef DISABLE_TRACE
   if (cacheTrace)
     {
-      fprintf (stderr, "[mo_sort_cached_cd_array] Sorting 0x%08x!\n",
-               cached_cd_array);
+      fprintf (stderr, "[mo_sort_cached_cd_array] Sorting %p!\n",
+               (void *) cached_cd_array);
       mo_dump_cached_cd_array ();
     }
 #endif
@@ -992,8 +974,8 @@ static mo_status mo_remove_cd_from_cached_cd_array (cached_data *cd)
           if (cacheTrace)
             fprintf
               (stderr,
-               "[mo_remove_cd_from_cached_cd_array] Found data 0x%08x, location %d\n",
-               cached_cd_array[i]->image_data, i);
+               "[mo_remove_cd_from_cached_cd_array] Found data %p, location %d\n",
+               (void *) cached_cd_array[i]->image_data, i);
 #endif
           freed_kbytes = mo_kbytes_in_image_data
             (cached_cd_array[i]->image_data);
@@ -1052,8 +1034,8 @@ static mo_status mo_add_cd_to_cached_cd_array (cached_data *cd)
       int num_to_remove = 0;
 #ifndef DISABLE_TRACE
       if (cacheTrace)
-        fprintf (stderr, "[mo_add_cd] Going to sort 0x%08x...\n",
-                 cached_cd_array);
+        fprintf (stderr, "[mo_add_cd] Going to sort %p...\n",
+                 (void *) cached_cd_array);
 #endif
       mo_sort_cached_cd_array ();
 #ifndef DISABLE_TRACE
@@ -1163,8 +1145,8 @@ static mo_status mo_add_cd_to_cached_cd_array (cached_data *cd)
     {
       fprintf
         (stderr,
-         "[mo_add_cd_to_cached_cd_array] Added cd, data 0x%08x, num %d\n",
-         cd->image_data, num);
+         "[mo_add_cd_to_cached_cd_array] Added cd, data %p, num %d\n",
+         (void *) cd->image_data, num);
       fprintf
         (stderr,
          "[mo_add_cd_to_cached_cd_array] Now cached %d kbytes.\n", kbytes_cached);

@@ -26,7 +26,8 @@ MXMosaic/
 ├── libdtm/           # DTM (unused in standard build)
 ├── libnet/           # DTM network layer (unused)
 ├── makefiles/
-│   └── Makefile.linux  # Linux build config (patched for Debian 13)
+│   ├── Makefile.linux  # Linux build config (patched for Debian 13)
+│   └── Makefile.darwin # macOS build config (clang + Homebrew Motif + XQuartz)
 ├── debian/
 │   ├── control         # Build-Depends updated for trixie
 │   ├── rules           # Custom build/install overrides
@@ -52,6 +53,13 @@ Note: `libpng12-dev` and `x11proto-print-dev` are obsolete — use `libpng-dev`.
 dpkg-buildpackage -b -uc
 ```
 
+### Build on macOS
+```bash
+brew install openmotif libpng jpeg
+make darwin        # clean build: 0 warnings, 0 errors with clang
+src/Mosaic
+```
+
 ### Install build deps
 ```bash
 sudo apt-get install build-essential libmotif-dev libjpeg62-turbo-dev \
@@ -64,11 +72,18 @@ src/Mosaic        # after make linux
 ncsa-mosaic       # after dpkg install
 ```
 
-## Key Patches Applied for Debian 13
+## Key Patches Applied for Modern Toolchains
 - `makefiles/Makefile.linux`: `-std=gnu89` added to CFLAGS (GCC 14 rejects
   implicit function declarations by default); X include path changed from
   `/usr/X11R6/include` → `/usr/include`; removed stale `-L/usr/X11R6/lib`.
-- No source code changes were required.
+- `makefiles/Makefile.darwin`: new macOS target using clang, `-std=gnu17`,
+  `-DMOTIF1_2 -DAPPLE -Dunix`, Homebrew OpenMotif + XQuartz paths, and
+  `-Wno-deprecated-non-prototype` (K&R definitions are kept intentionally).
+- Source cleanup for warning-free builds: `malloc.h` → `stdlib.h` on Apple,
+  missing includes/prototypes, unused declarations/functions removed,
+  64-bit-safe `(int)(long)client_data` casts, `%ld`/`%lx` format strings,
+  gifread stack-overflow pointer comparison, and struct initialisers in
+  `xpmread.c`. A full `make darwin` now builds with 0 warnings / 0 errors.
 
 ## AppStream / Desktop Integration
 - Metainfo: `debian/edu.illinois.ncsa.mosaic.metainfo.xml`
@@ -94,3 +109,9 @@ ncsa-mosaic       # after dpkg install
 - **libpng API errors**: `png_set_message_fn` / `png_get_msg_ptr` were removed
   in libpng 1.4; the call is already inside `#ifdef SAM_NO` so it won't
   compile — do not remove that guard.
+- **macOS: `malloc.h` not found**: use `<stdlib.h>` under `__APPLE__` (Apple
+  has no `malloc.h`).
+- **macOS: Motif/X11 not found**: install `openmotif` and XQuartz, or pass
+  `BREW_PREFIX=` / `MOTIF_PREFIX=` / `X11_PREFIX=` to `make darwin`.
+- **macOS: `unix` macro undefined**: the darwin target passes `-Dunix` because
+  clang does not define the bare `unix` macro.

@@ -74,11 +74,11 @@ static void links_list_cb(Widget w, XtPointer client, XtPointer call);
 
 static XmxCallback (links_win_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
   int *posns, pcount;
   char *text,*fnam,*url;
 
-  switch (XmxExtractToken ((int)client_data)){
+  switch (XmxExtractToken ((int)(long)client_data)){
   case 0: /* GOTO */
       if(XmListGetSelectedPos(win->links_list, &posns, &pcount)){
           if(pcount && XmStringGetLtoR(win->links_items[posns[0]-1],
@@ -248,7 +248,7 @@ mo_status mo_update_links_window(mo_window *win)
 {
     char **hrefs,**imgs;
     int i,p,count,hcount,icount;
-    XmString *xmstr;
+    XmString *xmstr = NULL;
 
     hrefs = HTMLGetHRefs(win->scrolled_win,&hcount);
     imgs = HTMLGetImageSrcs(win->scrolled_win,&icount);
@@ -383,7 +383,7 @@ char *mo_special_urls(char *url)
 void System(char *cmd, char *title) {
 
 char buf[BUFSIZ], final[BUFSIZ*2];
-int retValue,skip_output=0;
+int retValue;
 
 	*final='\0';
 

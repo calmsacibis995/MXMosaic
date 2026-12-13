@@ -178,7 +178,7 @@ int selectedAgent=0;
 static void frame_hack()
 {
   extern char *ParseMarkTag();
-  char *start, *new_src, *place,*tmp, *url, *frame_anchors[25], *new_html;
+  char *start, *new_src, *place,*tmp, *url, *frame_anchors[25];
   int num_frames=0, new_size=0, i;
   char *ptr;
 
@@ -1669,7 +1669,6 @@ mo_status mo_upload_window(mo_window *win, char *fname) {
 
 char *efname = (char *)malloc (sizeof (char) * (__MAX_HOME_LEN__ * 2));
 FILE *fp;
-int res;
 
 	if (pathEval(efname, fname)<0) {
 #ifndef DISABLE_TRACE
@@ -1696,11 +1695,11 @@ int res;
 			buf=tmpbuf;
 		}
 
-		final_len=30+((!efname || !*efname?3:strlen(efname))+13)+
+		final_len=30+((!*efname?3:strlen(efname))+13)+
 			15+(strlen(buf)+3);
 		final=(char *)calloc(final_len,sizeof(char));
 
-		sprintf(final,"\nUnable to upload document:\n   %s\n\nUpload Error:\n   %s\n" ,(!efname || !*efname?" ":efname),buf);
+		sprintf(final,"\nUnable to upload document:\n   %s\n\nUpload Error:\n   %s\n" ,(!*efname?" ":efname),buf);
 
 		application_error(final,"Upload Error");
 
@@ -1714,7 +1713,7 @@ int res;
 		return(mo_fail);
 	}
 
-	res=upload(win,fp,efname);
+	upload(win,fp,efname);
 	fclose (fp);
 	free(efname);
 
@@ -1725,7 +1724,7 @@ int res;
 static XmxCallback (upload_win_cb) {
 
 char *fname = (char *)malloc (sizeof (char) * 128);
-mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)client_data));
+mo_window *win = mo_fetch_window_by_id(XmxExtractUniqid ((int)(long)client_data));
 
 	mo_busy();
 
@@ -1751,7 +1750,7 @@ mo_status mo_post_upload_window (mo_window *win) {
 
 	if (!win->upload_win) {
 
-		Widget frame, workarea, format_label;
+		Widget frame;
 
 		win->upload_win=
 			XmxMakeFileSBDialog(win->base,
@@ -1765,7 +1764,7 @@ mo_status mo_post_upload_window (mo_window *win) {
 		XmxSetArg(XmNmarginHeight,(XtArgVal)5);
 		frame=XmxMakeFrame(win->upload_win,
 				   XmxShadowEtchedIn);
-		workarea=XmxMakeForm(frame);
+		XmxMakeForm(frame);
 
 	}
 	else {
