@@ -52,9 +52,8 @@
  * mosaic-x@ncsa.uiuc.edu.                                                  *
  ****************************************************************************/
 #include "../config.h"
+#define _KCMS_
 #include "kcms.h"
-
-int KCMS_Enabled, KCMS_Return_Format;
 
 void CheckKCMS(void) {
 

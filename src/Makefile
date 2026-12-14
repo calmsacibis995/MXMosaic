@@ -15,7 +15,7 @@ CFILES = main.c gui.c  gui-dialogs.c gui-menubar.c gui-documents.c gui-news.c\
   picread.c xpmhash.c xpmread.c gifread.c pixmaps.c\
   medcut.c mo-hdf.c hotfile.c child.c mailto.c readJPEG.c readPNG.c\
   accept.c cciServer.c cciBindings.c cciBindings2.c support.c bla.c\
-  kcms.c md5.c proxy-dialogs.c proxy-misc.c gui-popup.c gui-ftp.c\
+  comment.c kcms.c md5.c proxy-dialogs.c proxy-misc.c gui-popup.c gui-ftp.c\
   prefs.c
 
 OBJS = main.o gui.o gui-dialogs.o gui-menubar.o gui-documents.o gui-news.o\
@@ -25,7 +25,7 @@ OBJS = main.o gui.o gui-dialogs.o gui-menubar.o gui-documents.o gui-news.o\
   picread.o xpmhash.o xpmread.o gifread.o pixmaps.o\
   medcut.o mo-hdf.o hotfile.o child.o mailto.o readJPEG.o readPNG.o\
   accept.o cciServer.o cciBindings.o cciBindings2.o support.o bla.o\
-  kcms.o md5.o proxy-dialogs.o proxy-misc.o gui-popup.o gui-ftp.o\
+  comment.o kcms.o md5.o proxy-dialogs.o proxy-misc.o gui-popup.o gui-ftp.o\
   prefs.o
 
 AUXCFILES = hdf-browse.c

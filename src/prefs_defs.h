@@ -222,6 +222,11 @@ enum pref_item {
 
     eFOCUS_FOLLOWS_MOUSE,
 
+/* Mosaic-CK stuff */
+
+    eBETTER_RENDERER,
+    ePROGRESSIVE_RENDERING,
+
     eSESSION_HISTORY_ON_RBM,
     eNUMBER_OF_ITEMS_IN_RBM_HISTORY,
     eHOTLIST_ON_RBM,

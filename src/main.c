@@ -184,7 +184,7 @@ int
 main(int argc, char **argv, char **envp)
 {
 #ifdef PRERELEASE
-  printf("MXMosaic %s %s (%s)\n", MO_VERSION_STRING, MO_BETA_STRING, MO_MACHINE_TYPE);
+  printf("MXMosaic %s (%s)\n", MO_VERSION_STRING, MO_MACHINE_TYPE);
 #else
   printf("MXMosaic %s (%s)\n", MO_VERSION_STRING, MO_MACHINE_TYPE);
 #endif

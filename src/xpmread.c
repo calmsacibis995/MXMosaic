@@ -75,10 +75,17 @@
  * indirect or consequential damages or any damages
  * whatsoever resulting from loss of use, data or profits,
  * whether in an action of contract, negligence or other tortious
- * action, arising out of or in connection with the use
+ * action, arising out of or in connection with the use 
  * or performance of this software.
  *
  */
+
+#include <sys/time.h>
+#ifndef DISABLE_TRACE
+/* These symbols conflict with others. */
+struct timeval _Tv;
+struct timezone _Tz;
+#endif
 
 #include "mosaic.h"
 #include "xpmread.h"
@@ -87,7 +94,7 @@
 #include "xpm.h"
 
 /*for memset*/
-#include <string.h>
+#include <memory.h>
 
 extern Display *dsp;
 
@@ -108,13 +115,13 @@ char *xpmColorKeys[] = {
 
 xpmDataType xpmDataTypes[] =
 {
-    {"", "!", "\n", '\0', '\n', "", "", "", ""},	/* Natural type */
-    {"C", "/*", "*/", '"', '"', ",\n", "static char *", "[] = {\n", "};\n"},
-    {"Lisp", ";", "\n", '"', '"', "\n", "(setq ", " '(\n", "))\n"},
+    "", "!", "\n", '\0', '\n', "", "", "", "",	/* Natural type */
+    "C", "/*", "*/", '"', '"', ",\n", "static char *", "[] = {\n", "};\n",
+    "Lisp", ";", "\n", '"', '"', "\n", "(setq ", " '(\n", "))\n",
 #ifdef VMS
-    {NULL}
+    NULL
 #else
-    {NULL, NULL, NULL, 0, 0, NULL, NULL, NULL, NULL}
+    NULL, NULL, NULL, 0, 0, NULL, NULL, NULL, NULL
 #endif
 };
 
@@ -268,7 +275,7 @@ xpmReadFile(filename, mdata)
 /*
  * close the file related to the xpmData if any
  */
-int
+int 
 xpmDataClose(mdata)
     xpmData *mdata;
 {
@@ -404,7 +411,7 @@ ParseComment(mdata)
 /*
  * skip to the end of the current string and the beginning of the next one
  */
-int
+int 
 xpmNextString(mdata)
     xpmData *mdata;
 {
@@ -800,7 +807,7 @@ xpmNextUI(mdata, ui_return)
 /*
  * parse xpm header
  */
-int
+int 
 xpmParseHeader(mdata)
     xpmData *mdata;
 {
@@ -856,7 +863,7 @@ xpmParseHeader(mdata)
 /*
  * get the current comment line
  */
-int
+int 
 xpmGetCmt(mdata, cmt)
     xpmData *mdata;
     char **cmt;
@@ -1032,8 +1039,8 @@ unsigned char *ReadXpm3Pixmap(FILE *fp, char *datafile, int *w, int *h,
 
 #ifndef DISABLE_TRACE
 	if (srcTrace) {
-		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "ReadXpm3Pixmap enter (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		gettimeofday(&_Tv, &_Tz);
+		fprintf(stderr, "ReadXpm3Pixmap enter (%d.%d)\n", _Tv.tv_sec, _Tv.tv_usec);
 	}
 #endif
 
@@ -1076,7 +1083,7 @@ unsigned char *ReadXpm3Pixmap(FILE *fp, char *datafile, int *w, int *h,
 			tmpcolr.pixel = bg_pixel;
 
 			/* Now query for the full color info. */
-			XQueryColor (XtDisplay (view),
+			XQueryColor (XtDisplay (view), 
 				(installed_colormap ?
 				 installed_cmap :
 				 DefaultColormap (XtDisplay (view),
@@ -1138,8 +1145,8 @@ unsigned char *ReadXpm3Pixmap(FILE *fp, char *datafile, int *w, int *h,
 
 #ifndef DISABLE_TRACE
 	if (srcTrace) {
-		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "ReadXpm3Pixmap exit (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		gettimeofday(&_Tv, &_Tz);
+		fprintf(stderr, "ReadXpm3Pixmap exit (%d.%d)\n", _Tv.tv_sec, _Tv.tv_usec);
 	}
 #endif
 
@@ -1199,7 +1206,7 @@ unsigned char *ProcessXpm3Data(Widget wid, char **xpmdata, int *w,
 			tmpcolr.pixel = bg_pixel;
 
 			/* Now query for the full color info. */
-			XQueryColor (XtDisplay (wid),
+			XQueryColor (XtDisplay (wid), 
 				(installed_colormap ?
 				 installed_cmap :
 				 DefaultColormap (XtDisplay (wid),
@@ -1262,8 +1269,8 @@ unsigned char *ProcessXpm3Data(Widget wid, char **xpmdata, int *w,
 
 #ifndef DISABLE_TRACE
 	if (srcTrace) {
-		gettimeofday(&Tv, &Tz);
-		fprintf(stderr, "ReadXpm3Pixmap exit (%ld.%d)\n", Tv.tv_sec, Tv.tv_usec);
+		gettimeofday(&_Tv, &_Tz);
+		fprintf(stderr, "ReadXpm3Pixmap exit (%d.%d)\n", _Tv.tv_sec, _Tv.tv_usec);
 	}
 #endif
 

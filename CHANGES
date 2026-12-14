@@ -1,4 +1,120 @@
+MXMosaic merge notes (2026-12-14)
+---------------------------------
+- Merged Mosaic-CK 2.7ck13 (http://www.floodgap.com/retrotech/machten/mosaic/)
+  into MXMosaic as a 3-way merge from base commit 29c82be (NCSA Mosaic 2.7b6-era
+  ancestor; CK is based on 2.7b5). MXMosaic Debian packaging, makefiles, and
+  macOS build support were preserved.
+- CK alternative renderer is the default (`*classicRenderer: False` /
+  eBETTER_RENDERER default). The classic renderer remains available at runtime
+  via Options -> "Use Classic Renderer".
+- Imported CK sources/assets: libwww2/HTTPScurl.c/.h (HTTPS via external curl;
+  present but not wired into default Makefiles), libhtmlw/HTMLutf8.h,
+  src/MOSAIC_VERSION.h (version string 2.7ck13), src/bitmaps/gopher_url.xbm,
+  and CK source updates across libwww2/libhtmlw/libXmx/libnut/src.
+- Post-merge build fixes (macOS clang / make darwin): added missing prototypes
+  and headers, fixed implicit-int/K&R declarations, resolved HTML.h include-guard
+  collision, fixed HTFTP busy-state declarations, restored missing HTTP Accept
+  locals, fixed news/image-resolution call signatures, removed obsolete
+  sys_errlist/sys_nerr declarations, and kept MXMosaic's modern libpng
+  readPNG implementation for current libpng.
+
 See document FEATURES for canonical list of features.
+
+2.7ck13
+-------
+System:
+ o Fix for glibc 2.32.
+
+2.7ck12
+-------
+System:
+ o Restored missing pixmaps to the source tree (sorry about that).
+ o Linux make target brought up to date and supports -j (tested on
+   Fedora 32 ppc64le).
+ o New macos target for 64-bit macOS using Homebrew (thanks Mehdi Naraghi).
+ o uosx target brought up to date and supports -j. Only supported on 32-bit
+   i386 and PowerPC, OS X 10.4-10.13.
+ o Vertical scroll wheel support, on systems defining those events.
+ o Fixed a double free that could crash the browser in the JPEG handler.
+ o Fixed potential XSSes in the CSO/ph handler.
+ o Fixed an issue where display fonts wouldn't change on 64-bit systems.
+ o Tweaked font resources to match the common set on most systems.
+ o CSO/ph handler correctly handles continuation lines other than -2xx.
+ o Fixed some compilation errors with MIPSPro 7.x on IRIX.
+
+The Motif Mac Launcher is now limited to 32-bit Mac OS X builds and will not
+be updated for 64-bit or Apple ARM due to its use of deprecated APIs.
+
+2.7ck10, 11: external launcher changes only
+
+2.7ck9
+------
+(*) = alternative renderer only
+
+System:
+ o Improved progressive rendering. Images now load asynchronously when the
+   progressive renderer is on (the default).
+ o Shell app for Mac OS X launches X11, gives you a dock icon, and allows
+   Tab switching. The Xcode project is in motifmaclauncher/ for 10.4+.
+ o Clicking the Mosaic icon now causes an unconditional stop. Previously,
+   it could hang if the initial start page was not answering.
+ o Made most file storage relative to $HOME/.mosaic, and added a symlink
+   automatically for ~/Library/Mosaic-CK on Mac OS X systems (these will
+   be created automatically for you if they do not exist). You will need
+   to move your hotlist, annotations and other files there if you are using
+   one. They no longer start with a dot (e.g., move
+   ~/.mosaic-personal-annotations to ~/.mosaic/mosaic-personal-annotations).
+   
+   NB: The only files in $HOME are .mime.types, .mailcap and .newsrc, and
+   .mosaicpid (for compatibility).
+
+ o Preferences are now saved (to ~/.mosaic/mosaic-preferences, natch). However
+   NCSA never finished it, and so this support is incomplete. Many of the
+   exposed preferences do work, but some don't. Gradual improvements to come.
+ o URL bar and text gadgets use a slightly smaller font for more space.
+
+Renderer:
+ o Elements can now be arbitrarily formatted horizontally. This is now
+   exploited with support for left, right and center alignment, and table
+   cells when "mapped" as paragraphs also work the same. Changes made to
+   <p>, <td>, <?l>. (*)
+ o Expanded ampersand escape and UTF-8 space with additional entities. (*)
+ o Initial support for Windows-1252. (*)
+ o <notables> support. (*)
+
+2.7ck8
+------
+ o Initial progressive rendering support (default: "Progressive Rendering")
+ o Alternative renderer support (default: old rendering style available
+		with "Use Classic Renderer"). This will be where rendering
+		improvements go in order to preserve the app as a historical
+		recreation as well.
+	o initial UTF-8 and Unicode translation support
+	o <div></div>, <td></td> now seen as block elements
+	o <script> and <style> now only ignored under alternative renderer
+	o <?xml ...> now properly ignored
+ o More HTML entities (in both classic and alternative renderer for efficiency)
+ o Linux support restored, thanks to Jeroen Schot (.linux)
+ o Old Linux support moved to .linux1
+ o Optimization enabled for .osx, .uosx, .ppcmt
+ o Source code cleanup
+
+2.7ck7
+------
+ o Mac OS X support (.osx, .uosx)
+ o <script>, <style> aware
+ o Multiple improvements to Gopher core, including hURLs and itypes i & 3
+ o Multiple security fixes to Gopher core
+ o http_proxy correctly understood with slash at end or not
+ o View Images Internally now default
+
+2.7ck6
+------
+ o New version number
+ o Makefile.ppcmt
+ o Character set ignored in MIME types
+ o Patches added for newer LIBPNGs
+ o Default URL changed
 
 From 2.5 to 2.6
 ...............

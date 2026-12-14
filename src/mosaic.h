@@ -1,3 +1,7 @@
+/* Changes for Mosaic-CK (C)2009-10 Cameron Kaiser */
+
+#include "MOSAIC_VERSION.h"
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -120,64 +124,60 @@ typedef enum
 /* -------------------------------- MACROS -------------------------------- */
 /* ------------------------------------------------------------------------ */
 
-#if defined(PRERELEASE)
-#define MO_VERSION_STRING "2.7" // SAM
-#define MO_BETA_STRING  "Beta 10"
-#else
-#define MO_VERSION_STRING "2.7"
-#endif
+/* #define MO_VERSION_STRING "2.7ck8" */ /* This is now in MOSAIC_VERSION.h */
 #define MO_GO_NCSA_COUNT 3  /* Go to the NCSA home page thrice*/
 #define MO_HELP_ON_VERSION_DOCUMENT \
-  mo_assemble_help_url ("help-on-version-2.7b5.html")
-#define MO_DEVELOPER_ADDRESS "mosaic-x@ncsa.uiuc.edu"
+  mo_assemble_help_url (MO_VERSION_STRING".html")
+#define MO_DEVELOPER_ADDRESS "ckaiser@floodgap.com"
 
 #ifndef DOCS_DIRECTORY_DEFAULT
 #define DOCS_DIRECTORY_DEFAULT \
-  "http://www.ncsa.uiuc.edu/SDG/Software/XMosaic"
+  "http://www.floodgap.com/retrotech/machten/mosaic/manuserv?"
 #endif
 
 #ifndef HOME_PAGE_DEFAULT
-/* This must be a straight string as it is included into a struct;
+/* This must be a straight string as it is included into a struct; 
    no tricks. */
 #define HOME_PAGE_DEFAULT \
-  "http://www.google.com"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not HOME_PAGE_DEFAULT */
 
 #ifndef WHATSNEW_PAGE_DEFAULT
 #define WHATSNEW_PAGE_DEFAULT \
-  "http://www.ncsa.uiuc.edu/SDG/Software/Mosaic/Docs/whats-new.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not WHATSNEW_PAGE_DEFAULT */
 
 #ifndef DEMO_PAGE_DEFAULT
 #define DEMO_PAGE_DEFAULT \
-  "http://www.ncsa.uiuc.edu/demoweb/demo.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not DEMO_PAGE_DEFAULT */
 
 #ifndef HTMLPRIMER_PAGE_DEFAULT
 #define HTMLPRIMER_PAGE_DEFAULT \
-  "http://www.ncsa.uiuc.edu/General/Internet/WWW/HTMLPrimer.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not HTMLPRIMER_PAGE_DEFAULT */
 
 #ifndef URLPRIMER_PAGE_DEFAULT
 #define URLPRIMER_PAGE_DEFAULT \
-  "http://www.ncsa.uiuc.edu/demoweb/url-primer.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not URLPRIMER_PAGE_DEFAULT */
 
 #ifndef NETWORK_STARTING_POINTS_DEFAULT
 #define NETWORK_STARTING_POINTS_DEFAULT \
-  "http://www.ncsa.uiuc.edu/SDG/Software/Mosaic/StartingPoints/NetworkStartingPoints.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not NETWORK_STARTING_POINTS_DEFAULT */
 
 #ifndef INTERNET_METAINDEX_DEFAULT
 #define INTERNET_METAINDEX_DEFAULT \
-  "http://www.ncsa.uiuc.edu/SDG/Software/Mosaic/MetaIndex.html"
+  "http://www.floodgap.com/retrotech/machten/mosaic/"
 #endif /* not INTERNET_METAINDEX_DEFAULT */
 
 #ifndef DOCUMENTS_MENU_SPECFILE
 #define DOCUMENTS_MENU_SPECFILE \
-  "/usr/local/lib/mosaic/documents.menu"
+  "~/documents.menu"
 #endif /* not DOCUMENTS_MENU_SPECFILE */
 
+/* In practice we will use mime.types and mailcap in $HOME/mosaic. */
 #ifndef GLOBAL_EXTENSION_MAP
 #define GLOBAL_EXTENSION_MAP "/usr/local/lib/mosaic/mime.types"
 #endif
@@ -185,6 +185,12 @@ typedef enum
 #define GLOBAL_TYPE_MAP "/usr/local/lib/mosaic/mailcap"
 #endif
 
+#if defined(__MACHTEN__)
+#define MO_MACHINE_TYPE "PowerMachTen"
+#endif
+#if defined(__darwin__) || defined(__APPLE__)
+#define MO_MACHINE_TYPE "Mac OS X"
+#endif
 #if defined(bsdi)
 #define MO_MACHINE_TYPE "BSD/OS"
 #endif
@@ -192,7 +198,7 @@ typedef enum
 #define MO_MACHINE_TYPE "HP-UX"
 #endif
 #if defined(__sgi)
-#define MO_MACHINE_TYPE "IRIX"
+#define MO_MACHINE_TYPE "Silicon Graphics"
 #endif
 #if defined(ultrix)
 #define MO_MACHINE_TYPE "DEC Ultrix"
@@ -201,20 +207,20 @@ typedef enum
 #define MO_MACHINE_TYPE "Linux"
 #endif
 #if defined(_IBMR2)
-#define MO_MACHINE_TYPE "AIX"
+#define MO_MACHINE_TYPE "RS/6000 AIX"
 #endif
 #if defined(sun) && !defined(SOLARIS)
-#define MO_MACHINE_TYPE "SunOS"
+#define MO_MACHINE_TYPE "Sun"
 #else
 #if defined(SOLARIS)
-#define MO_MACHINE_TYPE "Oracle Solaris/illumos"
+#define MO_MACHINE_TYPE "SOLARIS"
 #endif
 #endif
 #if defined(__alpha)
-#define MO_MACHINE_TYPE "Tru64"
+#define MO_MACHINE_TYPE "DEC Alpha"
 #endif
 #if defined(NEXT)
-#define MO_MACHINE_TYPE "NeXTSTEP"
+#define MO_MACHINE_TYPE "NeXT BSD"
 #endif
 #if defined(cray)
 #define MO_MACHINE_TYPE "Cray"
@@ -223,18 +229,15 @@ typedef enum
 #define MO_MACHINE_TYPE "VMS"
 #endif
 #if defined(NeXT)
-#define MO_MACHINE_TYPE "NeXTSTEP"
+#define MO_MACHINE_TYPE "NeXT"
 #endif
-#if defined(SCO)
-#if defined(_SCO_DS)
+#if defined (SCO)
+#if defined (_SCO_DS)
 #define MO_MACHINE_TYPE "SCO OpenServer 5"
 #else /* _SCO_DS */
 #define MO_MACHINE_TYPE "SCO Unix"
 #endif /* _SCO_DS */
 #endif /* SCO */
-#if defined(APPLE)
-#define MO_MACHINE_TYPE "Darwin"
-#endif
 
 #ifndef MO_MACHINE_TYPE
 #define MO_MACHINE_TYPE "Unknown Platform"
@@ -299,8 +302,8 @@ typedef struct mo_window
   int id;
   Widget base;
     int mode;
-
-
+    
+    
   /* Subwindows. */
   Widget source_win;
   Widget save_win;
@@ -339,13 +342,13 @@ typedef struct mo_window
   Widget session_menu;
   Widget *session_items;
   int num_session_items;
-
-  /* Tag 'n Bag
+    
+  /* Tag 'n Bag 
   Widget tag_win;
   Widget tag_list;
   */
-
-
+    
+       
 #ifdef HAVE_DTM
   Widget dtmout_win;
 #endif
@@ -372,8 +375,8 @@ typedef struct mo_window
     int toolset;
     int toolbardetached;
     int toolbarorientation;
-
-
+    
+    
     Widget meter, meter_frame;
     int meter_level,meter_width,meter_height;
     int meter_notext;
@@ -435,7 +438,7 @@ typedef struct mo_window
   Widget print_us_toggle_mail;
     Widget print_url_only;
     Widget print_doc_only;
-
+    
   Widget history_list;
 
   Widget hotlist_list;
@@ -457,7 +460,7 @@ typedef struct mo_window
   Widget mailto_fromfield;
   Widget mailto_tofield;
   Widget mailto_subfield;
-
+  
   Widget mailto_form_text;
   Widget mailto_form_fromfield;
   Widget mailto_form_tofield;
@@ -548,6 +551,10 @@ typedef struct mo_window
   int agent_state;
   Boolean have_focus;
 
+/* Mosaic-CK */
+  Boolean progressive_rendering;
+  Boolean classic_renderer;
+
 } mo_window;
 
 /* ------------------------------- mo_node -------------------------------- */
@@ -620,7 +627,7 @@ typedef enum
   mo_kerberosv5_login,
 #endif
   mo_proxy, mo_no_proxy,
-  mo_reload_document, mo_reload_document_and_images,
+  mo_reload_document, mo_reload_document_and_images, 
   mo_refresh_document, mo_clear_image_cache,
   mo_cci,
   mo_document_source, mo_document_edit, mo_document_date, mo_search,
@@ -630,7 +637,7 @@ typedef enum
   mo_close_window, mo_exit_program,
   mo_home_document, mo_ncsa_document,
   mo_mosaic_manual, mo_mosaic_demopage,
-  mo_back, mo_forward, mo_history_list,
+  mo_back, mo_forward, mo_history_list, 
   mo_clear_global_history,
   mo_hotlist_postit, mo_register_node_in_default_hotlist,
   mo_all_hotlist_to_rbm, mo_all_hotlist_from_rbm,
@@ -652,7 +659,7 @@ typedef enum
   mo_default_underlines, mo_l1_underlines, mo_l2_underlines, mo_l3_underlines,
   mo_no_underlines, mo_binary_transfer,
 /* links window */
-  mo_links_window,
+  mo_links_window, 
 /* News Menu & Stuff */
   mo_news_prev, mo_news_next, mo_news_prevt, mo_news_nextt,
   mo_news_post, mo_news_cancel, mo_news_reply, mo_news_follow,
@@ -660,9 +667,9 @@ typedef enum
   mo_news_groups, mo_news_flush, mo_news_flushgroup,
   mo_news_grp0, mo_news_grp1, mo_news_grp2,
   mo_news_art0, mo_news_art1, mo_use_flush,
-  mo_news_sub, mo_news_unsub,   mo_news_sub_anchor, mo_news_unsub_anchor,
+  mo_news_sub, mo_news_unsub,   mo_news_sub_anchor, mo_news_unsub_anchor, 
   mo_news_mread, mo_news_mread_anchor, mo_news_munread, mo_news_maunread,
-
+  
 /* Other stuff */
   mo_re_init, mo_delay_image_loads, mo_table_support, mo_expand_images_current,
   mo_image_view_internal,
@@ -671,6 +678,9 @@ typedef enum
 
 /* Password cash stuff */
   mo_clear_passwd_cache,
+
+/* Mosaic-CK additions */
+  mo_progressive_rendering, mo_classic_renderer_inverse,
 
 /* NOTE!!!!!! THIS MUST ALWAYS BE LAST!!!!!! */
   mo_last_entry

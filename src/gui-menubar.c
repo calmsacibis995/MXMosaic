@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK Copyright (C)2009 Cameron Kaiser */
+
  /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -56,13 +58,12 @@
 #include "main.h"
 #include "libhtmlw/HTML.h"
 #include "gui.h"
-#include "gui-documents.h"
-#include "gui-extras.h"
 #include "grpan.h"
 #include "gui-ftp.h"
 #include "gui-popup.h" /* for callback struct definition */
 #include "gui-dialogs.h"
 #include "gui-news.h"
+#include "gui-documents.h"
 #include "cci.h"
 #include "cciBindings.h"
 #include "cciBindings2.h"
@@ -73,9 +74,10 @@
 #include "globalhist.h"
 #include "proxy.h"
 #include "proxy-dialogs.h"
-#include "mailto.h"
 #include "libwww2/HTNews.h"
 #include "libwww2/HTAlert.h"
+#include "gui-extras.h"
+#include "mailto.h"
 
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -87,6 +89,10 @@
 /*SWP -- 8/14/95*/
 extern int tableSupportEnabled;
 extern int imageViewInternal;
+
+/* Mosaic-CK */
+extern int classicRenderer;
+extern int progressiveRendering;
 
 /* SWP -- Spoof Agents Stuff */
 extern int selectedAgent;
@@ -120,7 +126,8 @@ static char *urllist[MAX_DOCUMENTS_MENU_ITEMS];
 
 static XmxCallback (exit_confirm_cb);
 static void mo_post_exitbox (void);
-static long wrapFont (char *name);
+static XtArgVal wrapFont (char *name);
+/* static long wrapFont (char *name); */ /* doesn't work on 64 bit */
 static XmxCallback (clear_history_confirm_cb);
 static mo_status mo_do_delete_annotation (mo_window *win);
 static XmxCallback (delete_annotation_confirm_cb);
@@ -134,11 +141,11 @@ static void mo_try_to_grok_menubar (void);
 
 static XmxCallback (exit_confirm_cb)
 {
-  if (XmxExtractToken ((int)(long)client_data))
+  if (XmxExtractToken ((int)client_data))
     mo_exit ();
   else
     XtUnmanageChild (w);
-
+  
   return;
 }
 
@@ -178,6 +185,7 @@ mo_status mo_set_fancy_selections_toggle (mo_window *win)
 
 /* ---------------------------- mo_set_fonts ---------------------------- */
 
+#if(0) /* doesn't work on 64-bit */
 static long wrapFont (char *name)
 {
   XFontStruct *font = XLoadQueryFont (dsp, name);
@@ -191,266 +199,279 @@ static long wrapFont (char *name)
     }
   return ((long)font);
 }
+#endif
+
+/* somehow XFontStruct doesn't work here on 64-bit, so just use void* */
+static XtArgVal wrapFont (char *name)
+{
+  void *font = XLoadQueryFont(dsp, name);
+  if (font == NULL) {
+    fprintf(stderr, "Could not load font %s, using fixed font\n", name);
+    return ((XtArgVal)XLoadQueryFont(dsp, "fixed"));
+  }
+  return ((XtArgVal)font);
+}
 
 mo_status mo_set_fonts (mo_window *win, int size)
 {
   switch (size)
     {
     case mo_large_fonts:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-25-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-times-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-times-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-times-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-times-bold-r-normal-*-34-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-times-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-times-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-times-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-times-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 0;
       break;
     case mo_regular_fonts:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-10-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-times-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-times-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-times-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-times-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-times-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-times-medium-r-normal-*-11-*-*-*-*-*-*-*"));
       XmxSetValues (win->scrolled_win);
       win->font_family = 0;
       break;
     case mo_small_fonts:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-times-bold-r-normal-*-8-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-times-medium-r-normal-*-8-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-times-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-times-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-times-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 0;
       break;
     case mo_large_helvetica:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-25-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-helvetica-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-helvetica-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-helvetica-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-helvetica-bold-r-normal-*-34-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-helvetica-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-helvetica-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-helvetica-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-helvetica-medium-r-normal-*-11-*-*-*-*-*-*-*"));
       XmxSetValues (win->scrolled_win);
       win->font_family = 1;
       break;
     case mo_regular_helvetica:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-10-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-helvetica-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-helvetica-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-helvetica-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-helvetica-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-helvetica-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-helvetica-medium-r-normal-*-11-*-*-*-*-*-*-*"));
       XmxSetValues (win->scrolled_win);
       win->font_family = 1;
       break;
     case mo_small_helvetica:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-helvetica-bold-r-normal-*-8-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-helvetica-medium-r-normal-*-8-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-helvetica-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-helvetica-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-helvetica-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-helvetica-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-helvetica-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-helvetica-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-helvetica-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 1;
       break;
     case mo_large_newcentury:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-25-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-34-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+
       XmxSetValues (win->scrolled_win);
       win->font_family = 2;
       break;
     case mo_small_newcentury:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-8-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-8-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-11-*-*-*-*-*-*-*"));
       XmxSetValues (win->scrolled_win);
       win->font_family = 2;
       break;
     case mo_regular_newcentury:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-adobe-new century schoolbook-bold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-i-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-adobe-new century schoolbook-medium-r-normal-*-10-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-adobe-courier-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-adobe-courier-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-adobe-new century schoolbook-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-adobe-new century schoolbook-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-adobe-new century schoolbook-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 2;
       break;
     case mo_large_lucidabright:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-25-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-20-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-b&h-lucidabright-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-b&h-lucidabright-demibold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-34-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-b&h-lucidabright-medium-r-normal-*-14-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 3;
       break;
     case mo_regular_lucidabright:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-24-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-10-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-b&h-lucidabright-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-25-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-20-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-b&h-lucidabright-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 3;
       break;
     case mo_small_lucidabright:
-      XmxSetArg (XtNfont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNitalicFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNboldFont, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixedboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNfixeditalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader1Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-18-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader2Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader3Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader4Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader5Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNheader6Font, (XtArgVal)wrapFont("-b&h-lucidabright-demibold-r-normal-*-10-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNaddressFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-i-normal-*-14-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainboldFont, (XtArgVal)wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNplainitalicFont, (XtArgVal)wrapFont("-adobe-courier-medium-o-normal-*-12-*-*-*-*-*-*-*"));
-      XmxSetArg (WbNsupSubFont, (XtArgVal)wrapFont("-b&h-lucidabright-medium-r-normal-*-8-*-*-*-*-*-*-*"));
+      XmxSetArg (XtNfont, wrapFont("-b&h-lucidabright-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNitalicFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNboldFont, wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixedboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNfixeditalicFont, wrapFont("-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader1Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-17-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader2Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader3Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader4Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader5Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNheader6Font, wrapFont("-b&h-lucidabright-demibold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNaddressFont, wrapFont("-b&h-lucidabright-medium-i-normal-*-14-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainFont, wrapFont("-b&h-lucidatypewriter-medium-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainboldFont, wrapFont("-b&h-lucidatypewriter-bold-r-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNplainitalicFont, wrapFont("-adobe-courier-medium-o-normal-*-11-*-*-*-*-*-*-*"));
+      XmxSetArg (WbNsupSubFont, wrapFont("-b&h-lucidabright-medium-r-normal-*-11-*-*-*-*-*-*-*"));
 
       XmxSetValues (win->scrolled_win);
       win->font_family = 3;
@@ -475,7 +496,7 @@ mo_status mo_set_underlines (mo_window *win, int choice)
                      WbNanchorUnderlines, &(win->underlines),
                      WbNvisitedAnchorUnderlines, &(win->visited_underlines),
                      WbNdashedAnchorUnderlines, &(win->dashed_underlines),
-                     WbNdashedVisitedAnchorUnderlines,
+                     WbNdashedVisitedAnchorUnderlines, 
                      &(win->dashed_visited_underlines),
                      NULL);
       win->underlines_snarfed = 1;
@@ -484,39 +505,39 @@ mo_status mo_set_underlines (mo_window *win, int choice)
   switch (choice)
     {
     case mo_default_underlines:
-      XmxSetArg (WbNanchorUnderlines, (XtArgVal)win->underlines);
-      XmxSetArg (WbNvisitedAnchorUnderlines, (XtArgVal)win->visited_underlines);
-      XmxSetArg (WbNdashedAnchorUnderlines, (XtArgVal)win->dashed_underlines);
-      XmxSetArg (WbNdashedVisitedAnchorUnderlines,
-                 (XtArgVal)win->dashed_visited_underlines);
+      XmxSetArg (WbNanchorUnderlines, win->underlines);
+      XmxSetArg (WbNvisitedAnchorUnderlines, win->visited_underlines);
+      XmxSetArg (WbNdashedAnchorUnderlines, win->dashed_underlines);
+      XmxSetArg (WbNdashedVisitedAnchorUnderlines, 
+                 win->dashed_visited_underlines);
       XmxSetValues (win->scrolled_win);
       break;
     case mo_l1_underlines:
-      XmxSetArg (WbNanchorUnderlines, (XtArgVal)1);
-      XmxSetArg (WbNvisitedAnchorUnderlines, (XtArgVal)1);
-      XmxSetArg (WbNdashedAnchorUnderlines, (XtArgVal)False);
-      XmxSetArg (WbNdashedVisitedAnchorUnderlines, (XtArgVal)True);
+      XmxSetArg (WbNanchorUnderlines, 1);
+      XmxSetArg (WbNvisitedAnchorUnderlines, 1);
+      XmxSetArg (WbNdashedAnchorUnderlines, False);
+      XmxSetArg (WbNdashedVisitedAnchorUnderlines, True);
       XmxSetValues (win->scrolled_win);
       break;
     case mo_l2_underlines:
-      XmxSetArg (WbNanchorUnderlines, (XtArgVal)1);
-      XmxSetArg (WbNvisitedAnchorUnderlines, (XtArgVal)1);
-      XmxSetArg (WbNdashedAnchorUnderlines, (XtArgVal)False);
-      XmxSetArg (WbNdashedVisitedAnchorUnderlines, (XtArgVal)False);
+      XmxSetArg (WbNanchorUnderlines, 1);
+      XmxSetArg (WbNvisitedAnchorUnderlines, 1);
+      XmxSetArg (WbNdashedAnchorUnderlines, False);
+      XmxSetArg (WbNdashedVisitedAnchorUnderlines, False);
       XmxSetValues (win->scrolled_win);
       break;
     case mo_l3_underlines:
-      XmxSetArg (WbNanchorUnderlines, (XtArgVal)2);
-      XmxSetArg (WbNvisitedAnchorUnderlines, (XtArgVal)1);
-      XmxSetArg (WbNdashedAnchorUnderlines, (XtArgVal)False);
-      XmxSetArg (WbNdashedVisitedAnchorUnderlines, (XtArgVal)False);
+      XmxSetArg (WbNanchorUnderlines, 2);
+      XmxSetArg (WbNvisitedAnchorUnderlines, 1);
+      XmxSetArg (WbNdashedAnchorUnderlines, False);
+      XmxSetArg (WbNdashedVisitedAnchorUnderlines, False);
       XmxSetValues (win->scrolled_win);
       break;
     case mo_no_underlines:
-      XmxSetArg (WbNanchorUnderlines, (XtArgVal)0);
-      XmxSetArg (WbNvisitedAnchorUnderlines, (XtArgVal)0);
-      XmxSetArg (WbNdashedAnchorUnderlines, (XtArgVal)False);
-      XmxSetArg (WbNdashedVisitedAnchorUnderlines, (XtArgVal)False);
+      XmxSetArg (WbNanchorUnderlines, 0);
+      XmxSetArg (WbNvisitedAnchorUnderlines, 0);
+      XmxSetArg (WbNdashedAnchorUnderlines, False);
+      XmxSetArg (WbNdashedVisitedAnchorUnderlines, False);
       XmxSetValues (win->scrolled_win);
       break;
     }
@@ -524,7 +545,7 @@ mo_status mo_set_underlines (mo_window *win, int choice)
   XmxRSetToggleState (win->menubar, win->underlines_state, XmxNotSet);
   XmxRSetToggleState (win->menubar, choice, XmxSet);
   win->underlines_state = choice;
-
+  
   return mo_succeed;
 }
 
@@ -532,9 +553,9 @@ mo_status mo_set_underlines (mo_window *win, int choice)
 
 static XmxCallback (clear_history_confirm_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
-
-  if (XmxExtractToken ((int)(long)client_data))
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  
+  if (XmxExtractToken ((int)client_data))
     {
       mo_window *w = NULL;
       mo_wipe_global_history (win);
@@ -544,7 +565,7 @@ static XmxCallback (clear_history_confirm_cb)
     }
   else
     XtUnmanageChild (w);
-
+  
   return;
 }
 
@@ -563,9 +584,9 @@ static mo_status mo_do_delete_annotation (mo_window *win)
     {
       mo_grok_pan_pieces (win->current_node->url,
                           win->current_node->text,
-                          &title, &author, &text,
+                          &title, &author, &text, 
                           &id, &fname);
-
+      
       mo_delete_annotation (win, id);
     }
   else if (win->current_node->annotation_type == mo_annotation_workgroup)
@@ -578,17 +599,17 @@ static mo_status mo_do_delete_annotation (mo_window *win)
 
 static XmxCallback (delete_annotation_confirm_cb)
 {
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
 
   if (!win->current_node)
     return;
 
   if (!mo_is_editable_annotation (win, win->current_node->text))
     return;
-
-  if (XmxExtractToken ((int)(long)client_data))
+  
+  if (XmxExtractToken ((int)client_data))
     mo_do_delete_annotation (win);
-
+  
   return;
 }
 
@@ -610,21 +631,22 @@ void mo_set_agents(mo_window *win, int which) {
 
 static XmxCallback (agent_menubar_cb) {
 
-mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
-int i = XmxExtractToken ((int)(long)client_data);
+mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+int i = XmxExtractToken ((int)client_data);
 
 	mo_set_agents(win,i);
 	return;
 }
-
+  
 
 /* ------------------------------ menubar_cb ------------------------------ */
 
 XmxCallback (menubar_cb)
 {
   struct ele_rec *eptr = NULL;
-  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)(long)client_data));
-  int i = XmxExtractToken ((int)(long)client_data);
+  mo_window *win = mo_fetch_window_by_id (XmxExtractUniqid ((int)client_data));
+  int i = XmxExtractToken ((int)client_data);
+  int j=0;
   char *grp, buf[512];
 
   if(!win)
@@ -634,7 +656,7 @@ XmxCallback (menubar_cb)
       win = current_win;
       eptr = acst->eptr;
     }
-
+  
   switch (i)
     {
     case mo_reload_document:
@@ -753,7 +775,7 @@ XmxCallback (menubar_cb)
       mo_access_document (win, NETWORK_STARTING_POINTS_DEFAULT);
       break;
     case mo_internet_metaindex:
-      if (cci_event)
+      if (cci_event) 
 	MoCCISendEventOutput(NAVIGATE_INTERNET_RESOURCES_META_INDEX);
       mo_access_document (win, INTERNET_METAINDEX_DEFAULT);
       break;
@@ -814,7 +836,7 @@ XmxCallback (menubar_cb)
 	}
 	mo_rbm_myself_to_death(win,0);
 	break;
-/* removed 5/17/96 - bjs
+/* removed 5/17/96 - bjs 
     case mo_fancy_selections:
       win->pretty = 1 - win->pretty;
       mo_set_fancy_selections_toggle (win);
@@ -830,8 +852,15 @@ XmxCallback (menubar_cb)
 
       */
           /*SWP*/
+    case mo_classic_renderer_inverse:
+      classicRenderer = win->classic_renderer =
+	(win->classic_renderer ? 0 : 1);
+      set_pref_boolean(eBETTER_RENDERER, classicRenderer ? True : False);
+      mo_reload_window_text (win, 0);
+      break;
     case mo_table_support:
       tableSupportEnabled = win->table_support = (win->table_support ? 0 : 1);
+      set_pref_boolean(eENABLE_TABLES, tableSupportEnabled ? True : False);
       break;
     case mo_body_color:
 	win->body_color = (win->body_color ? 0 : 1);
@@ -852,8 +881,8 @@ XmxCallback (menubar_cb)
         (win->binary_transfer ? 0 : 1);
       if (cci_event)
       {
-	if (win->binary_transfer)
-		MoCCISendEventOutput(OPTIONS_LOAD_TO_LOCAL_DISK_ON);
+	if (win->binary_transfer) 
+		MoCCISendEventOutput(OPTIONS_LOAD_TO_LOCAL_DISK_ON);  
 	else
 		MoCCISendEventOutput(OPTIONS_LOAD_TO_LOCAL_DISK_OFF);
       }
@@ -861,7 +890,9 @@ XmxCallback (menubar_cb)
     case mo_delay_image_loads:
       win->delay_image_loads =
         (win->delay_image_loads ? 0 : 1);
-      XmxSetArg (WbNdelayImageLoads, (XtArgVal)(win->delay_image_loads ? True : False));
+      set_pref_boolean(eDELAY_IMAGE_LOADS, win->delay_image_loads ? True :
+		False);
+      XmxSetArg (WbNdelayImageLoads, win->delay_image_loads ? True : False);
       XmxSetValues (win->scrolled_win);
       XmxRSetSensitive (win->menubar, mo_expand_images_current,
                         win->delay_image_loads ? XmxSensitive : XmxNotSensitive);
@@ -878,11 +909,18 @@ XmxCallback (menubar_cb)
       XmxSetArg (WbNdelayImageLoads, False);
       XmxSetValues (win->scrolled_win);
       mo_refresh_window_text (win);
-      XmxSetArg (WbNdelayImageLoads, (XtArgVal)(win->delay_image_loads ? True : False));
+      XmxSetArg (WbNdelayImageLoads, win->delay_image_loads ? True : False);
       XmxSetValues (win->scrolled_win);
       break;
     case mo_image_view_internal:
       imageViewInternal = win->image_view_internal = (win->image_view_internal ? 0 : 1);
+      break;
+    case mo_progressive_rendering:
+      progressiveRendering = win->progressive_rendering =
+	(win->progressive_rendering ? 0 : 1);
+      set_pref_boolean(ePROGRESSIVE_RENDERING, win->progressive_rendering
+	? True : False);
+      XmxSetValues (win->scrolled_win);
       break;
     case mo_large_fonts:
       if (cci_event) MoCCISendEventOutput(OPTIONS_FONTS_TL);
@@ -979,17 +1017,17 @@ XmxCallback (menubar_cb)
       break;
     case mo_help_faq:
       if (cci_event) MoCCISendEventOutput(HELP_ON_FAQ);
-      mo_open_another_window (win, mo_assemble_help_url ("mosaic-faq.html"),
+      mo_open_another_window (win, mo_assemble_help_url ("mosaic-faq.html"), 
                               NULL, NULL);
       break;
     case mo_help_html:
       if (cci_event) MoCCISendEventOutput(HELP_ON_HTML);
-      mo_open_another_window (win, HTMLPRIMER_PAGE_DEFAULT,
+      mo_open_another_window (win, HTMLPRIMER_PAGE_DEFAULT, 
                               NULL, NULL);
       break;
     case mo_help_url:
       if (cci_event) MoCCISendEventOutput(HELP_ON_URLS);
-      mo_open_another_window (win, URLPRIMER_PAGE_DEFAULT,
+      mo_open_another_window (win, URLPRIMER_PAGE_DEFAULT, 
                               NULL, NULL);
       break;
 #ifndef PRERELEASE
@@ -999,18 +1037,18 @@ XmxCallback (menubar_cb)
 	CommentCard(win);
       break;
 #endif
-    case mo_techsupport:
+    case mo_techsupport:        
         if (cci_event) MoCCISendEventOutput(HELP_MAIL_TECH_SUPPORT);
 
         {
             char subj[128];
-
+            
             sprintf (subj, "User Feedback -- NCSA Mosaic %s on %s.",
                      MO_VERSION_STRING, MO_MACHINE_TYPE);
-
+      
             mo_post_mailto_win(MO_DEVELOPER_ADDRESS,subj);
         }
-
+        
 /*      mo_post_techsupport_win (win);*/
       break;
     case mo_annotate:
@@ -1105,7 +1143,7 @@ XmxCallback (menubar_cb)
       sprintf (buf, "news:*");
       mo_load_window_text (win, buf, NULL);
       break;
-
+      
     case mo_news_mread:
       gui_news_markGroupRead (win);
       break;
@@ -1186,21 +1224,21 @@ XmxCallback (menubar_cb)
         {
           char *author, *title, *text, *fname;
           int id;
-
+          
           if (win->current_node->annotation_type == mo_annotation_private)
             {
               mo_grok_pan_pieces (win->current_node->url,
                                   win->current_node->text,
-                                  &title, &author, &text,
+                                  &title, &author, &text, 
                                   &id, &fname);
-
+              
               mo_post_annotate_win (win, 1, id, title, author, text, fname);
             }
           else if (win->current_node->annotation_type == mo_annotation_workgroup)
             {
               mo_grok_grpan_pieces (win->current_node->url,
                                     win->current_node->text,
-                                    &title, &author, &text,
+                                    &title, &author, &text, 
                                     &id, &fname);
               mo_post_annotate_win (win, 1, id, title, author, text, fname);
             }
@@ -1240,6 +1278,8 @@ static XmxMenubarStruct *navi_menuspec;
 static XmxMenubarStruct *help_menuspec;
 static XmxMenubarStruct *anno_menuspec;
 static XmxMenubarStruct *newsfmt_menuspec;
+static XmxMenubarStruct *newsgrpfmt_menuspec;
+static XmxMenubarStruct *newsartfmt_menuspec;
 static XmxMenubarStruct *news_menuspec;
 static XmxMenubarStruct *menuspec;
 
@@ -1284,7 +1324,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 		} \
 		exit(1); \
 	} \
-	if (*(nameStr)) { \
+	if ((nameStr) && *(nameStr)) { \
 		current[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1311,7 +1351,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 		} \
 		exit(1); \
 	} \
-	if (*(nameStr)) { \
+	if ((nameStr) && *(nameStr)) { \
 		ocurrent[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1371,7 +1411,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 	if (menuCnt>=maxMenuCnt) { \
 		exit(1); \
 	} \
-	if (*(nameStr)) { \
+	if ((nameStr) && *(nameStr)) { \
 		current[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1395,7 +1435,7 @@ extern XmxOptionMenuStruct *pubpri_opts;
 	if (menuCnt>=maxMenuCnt) { \
 		exit(1); \
 	} \
-	if (*(nameStr)) { \
+	if ((nameStr) && *(nameStr)) { \
 		ocurrent[menuCnt].namestr=strdup((nameStr)); \
 	} \
 	else { \
@@ -1582,18 +1622,20 @@ char buf[BUFSIZ];
 	NULL_MENUBAR()
 
 	/* Options Menu */
-	ALLOC_MENUBAR(opts_menuspec,23)
+	ALLOC_MENUBAR(opts_menuspec,25)
 /*	DEFINE_MENUBAR("#Fancy Selections" ,"S",menubar_cb,mo_fancy_selections,NULL)
 	SPACER()
         */
 	DEFINE_MENUBAR("#Load to Local Disk" ,"T",menubar_cb,mo_binary_transfer,NULL)
 	SPACER()
+	DEFINE_MENUBAR("#Use Classic Renderer", "c", menubar_cb,mo_classic_renderer_inverse,NULL)
 	DEFINE_MENUBAR("#Table Support" ,"b",menubar_cb,mo_table_support,NULL)
 	SPACER()
 	DEFINE_MENUBAR("#Body Color" ,"y",menubar_cb,mo_body_color,NULL)
 	DEFINE_MENUBAR("#Body (Background) Images" ,"k",menubar_cb,mo_body_images,NULL)
 	SPACER()
 	DEFINE_MENUBAR("#View Images Internally" ,"V",menubar_cb,mo_image_view_internal,NULL)
+	DEFINE_MENUBAR("#Progressive Rendering", "r",menubar_cb,mo_progressive_rendering,NULL)
 	DEFINE_MENUBAR("#Delay Image Loading" ,"D",menubar_cb,mo_delay_image_loads,NULL)
 	DEFINE_MENUBAR("Load Images In Current" ,"L",menubar_cb,mo_expand_images_current,NULL)
 	SPACER()
@@ -1634,7 +1676,7 @@ char buf[BUFSIZ];
 	DEFINE_MENUBAR("What's New..." ,"W",menubar_cb,mo_whats_new,NULL)
 	DEFINE_MENUBAR("Demo..." ,"D",menubar_cb,mo_mosaic_demopage,NULL)
 	SPACER()
-	DEFINE_MENUBAR("Help on MXMosaic 2.7b10..." ,"V",menubar_cb,mo_help_onversion,NULL)
+	DEFINE_MENUBAR("Help on Version "MO_VERSION_STRING"..." ,"V",menubar_cb,mo_help_onversion,NULL)
 	DEFINE_MENUBAR("On Window..." ,"O",menubar_cb,mo_help_onwindow,NULL)
 	DEFINE_MENUBAR("On FAQ..." ,"F",menubar_cb,mo_help_faq,NULL)
 	SPACER()
@@ -1746,7 +1788,7 @@ char buf[BUFSIZ];
 	DEFINE_MENUBAR("What's New..." ,"W",menubar_cb,mo_whats_new,NULL)
 	DEFINE_MENUBAR("Demo..." ,"D",menubar_cb,mo_mosaic_demopage,NULL)
 	SPACER()
-	DEFINE_MENUBAR("Help on MXMosaic 2.7b8..." ,"V",menubar_cb,mo_help_onversion,NULL)
+	DEFINE_MENUBAR("Help on Version 2.7ck7..." ,"V",menubar_cb,mo_help_onversion,NULL)
 	DEFINE_MENUBAR("On Window..." ,"O",menubar_cb,mo_help_onwindow,NULL)
 	DEFINE_MENUBAR("On FAQ..." ,"F",menubar_cb,mo_help_faq,NULL)
 #ifndef PRERELEASE
@@ -1776,20 +1818,18 @@ char buf[BUFSIZ];
 	/* Dummy submenu. */
 	NULL_MENUBAR()
 	NULL_MENUBAR()
-
-	return mo_succeed;
 }
 
 
 /* -------------------- mo_make_document_view_menubar --------------------- */
 
-/* We now allow a single customizable menu.
+/* We now allow a single customizable menu.  
 
    First choice for the spec file is the value of the resource
    documentsMenuSpecfile.
    If that doesn't exist, second choice is the value of the
    environment variable MOSAIC_DOCUMENTS_MENU_SPECFILE.
-   If *that* doesn't exist, third choice is specified in
+   If *that* doesn't exist, third choice is specified in 
    #define DOCUMENTS_MENU_SPECFILE. */
 
 static mo_status mo_file_exists (char *filename)
@@ -1797,7 +1837,7 @@ static mo_status mo_file_exists (char *filename)
   struct stat buf;
   int r;
 
-  r = stat (filename, &buf);
+  r = stat (filename, &buf); 
   if (r != -1)
     return mo_succeed;
   else
@@ -1818,10 +1858,10 @@ static void mo_grok_menubar (char *filename)
 /*    goto screwed_no_file;*/
 
   /* Make the menu. */
-  menu = (XmxMenubarStruct *) malloc
+  menu = (XmxMenubarStruct *) malloc 
     (MAX_DOCUMENTS_MENU_ITEMS * sizeof (XmxMenubarStruct));
   count = 0;
-
+  
   /* File consists of alternating titles and URL's.
      A title consisting of at least two leading dashes
      is a separator. */
@@ -1853,17 +1893,17 @@ static void mo_grok_menubar (char *filename)
           menu[count].func = (void (*)())menubar_cb;
           menu[count].data = count + DOCUMENTS_MENU_COUNT_OFFSET;
           menu[count].sub_menu = 0;
-
+          
           status = fgets (line, MO_LINE_LENGTH, fp);
           if (!status || !(*line))
             {
               /* Oops, something went wrong. */
               menu[count].namestr = 0;
-
+              
 /*              goto done;*/
 		break;
             }
-
+          
           /* There's a URL. */
           urllist[count] = strdup (line);
           urllist[count][strlen(line)-1] = '\0';
@@ -1873,7 +1913,7 @@ static void mo_grok_menubar (char *filename)
       count++;
     }
 
-/* done: */
+/* done:
   /* Make sure we get a NULL in the right place. */
   menu[count].namestr = 0;
   fclose (fp);
@@ -1912,7 +1952,7 @@ static void mo_grok_menubar (char *filename)
 static void mo_try_to_grok_menubar (void)
 {
   char *filename = get_pref_string(eDOCUMENTS_MENU_SPECFILE);
-
+  
   if (filename && mo_file_exists (filename))
     {
       mo_grok_menubar (filename);
@@ -1952,7 +1992,7 @@ XmxMenuRecord *toBeReturned;
       mo_try_to_grok_menubar ();
     }
 
-  toBeReturned = XmxRMakeMenubar(form,
+  toBeReturned = XmxRMakeMenubar(form, 
 				 get_pref_boolean(eSIMPLE_INTERFACE) ?
 				 simple_menuspec : menuspec);
 

@@ -19,7 +19,7 @@
 *
 *
 * - fixed &gt and &lt's with ;'s
-* - added xhdr patch by MH
+* - added xhdr patch by MH 
 *
 */
 #include "../config.h"
@@ -27,12 +27,10 @@ char *mo_tmpnam(char *url);
 
 
 #include "HTNews.h"
-
 #include "../src/mosaic.h"
 #include "../src/newsrc.h"
 #include "../src/prefs.h"
 #include "../src/img.h"
-
 #include "../libnut/str-tools.h"
 
 #define NEWS_PORT 119		/* See rfc977 */
@@ -62,7 +60,7 @@ char *mo_tmpnam(char *url);
 extern int www2Trace;
 #endif
 
-struct _HTStructured
+struct _HTStructured 
 {
   WWW_CONST HTStructuredClass *	isa;
   /* ... */
@@ -105,8 +103,8 @@ int newsShowAllGroups = 0;
 int newsShowReadGroups = 0;
 int newsShowAllArticles = 0;
 int newsNoThreadJumping = 0;
-int newsGotList = 0;
-int newsUseNewsRC = 1;
+int newsGotList = 0;        
+int newsUseNewsRC = 1;   
 int newsNextIsUnread = 0;
 int newsPrevIsUnread = 0;
 extern int newsNoNewsRC;
@@ -129,23 +127,23 @@ int newsAuthWidth = 30;
 */
 void escapeString (char *str, char *buf)
 {
-
+  
   while (str && *str) {
 
     switch (*str) {
 
     case '<':
-      *buf = '&'; buf++; *buf = 'l'; buf++;
+      *buf = '&'; buf++; *buf = 'l'; buf++; 
       *buf = 't'; buf++; *buf = ';'; buf++;
       break;
 
     case '>':
-      *buf = '&'; buf++; *buf = 'g'; buf++;
+      *buf = '&'; buf++; *buf = 'g'; buf++; 
       *buf = 't'; buf++; *buf = ';'; buf++;
       break;
 
     case '&':
-      *buf = '&'; buf++; *buf = 'a'; buf++;
+      *buf = '&'; buf++; *buf = 'a'; buf++; 
       *buf = 'm'; buf++; *buf = 'p'; buf++;
       *buf = ';'; buf++;
       break;
@@ -158,27 +156,27 @@ void escapeString (char *str, char *buf)
   }
   *buf = 0;
 }
-
+       
 
 
 /* HTSetNewsConfig ()
-   Expects: artView    -- Article View configuration: 0 = Article View,
+   Expects: artView    -- Article View configuration: 0 = Article View, 
                           1 = Thread View
             artAll     -- Show All Articles? 0 = No, non zero = yes
 	    grpAll     -- Show All Groups? 0 = no, non zero = yes
 	    grpRead    -- Show Read Groups? 0 = no, non zero = yes
 	    noThrJmp   -- Don't jump threads? 0 = no, non zero = yes
 	    newsRC     -- Use the newsrc? 0 = no, non zero = yes
-	    nxtUnread  -- Next thread should be the next unread?
+	    nxtUnread  -- Next thread should be the next unread? 
 	                  0 = no, non zero = yes
-	    prevUnread -- Prev thread should be the prev unread?
+	    prevUnread -- Prev thread should be the prev unread? 
 	                  0 = no, non zero = yes
     Returns: Nothing
 
     Sets the current news config.
 */
 
-void HTSetNewsConfig (int artView, int artAll, int grpAll, int grpRead,
+void HTSetNewsConfig (int artView, int artAll, int grpAll, int grpRead, 
 		      int noThrJmp, int newsRC, int nxtUnread, int prevUnread)
 {
   if (artView != NO_CHANGE) {
@@ -246,12 +244,13 @@ PRIVATE BOOL match ARGS2 (WWW_CONST char *,unknown, WWW_CONST char *,template)
    Returns: pointer to em
 
    Notes:
-   Parse str for an email address and author name in the email@host (name)
-   or name <email@host> forms.  This destroys the source string.  If
+   Parse str for an email address and author name in the email@host (name) 
+   or name <email@host> forms.  This destroys the source string.  If 
    either name of em is NULL, the value will not be returned.
 */
 char *parseemail (char *str, char *name, char *em)
 {
+  char *c, d;
   char *email, *end;
 
   /* Pull out email address */
@@ -332,7 +331,7 @@ int uudecodeline(FILE *fp, char *buf)
         fclose(fp);
         return 1;
     }
-
+    
     p = buf;
         /* N is used to avoid writing out all the characters at the end of
            the file.  */
@@ -399,13 +398,14 @@ static char b64_tab[256] = {
 
 int base64line(FILE *fp, char *buf)
 {
+    int last_data = 0;
     unsigned char *p = (unsigned char *) buf;
 
     if(!buf || !*buf || isspace(*buf)){
         fclose(fp);
         return 1;
     }
-
+            
             /* The following implementation of the base64 decoding might look
                a bit clumsy but I only try to follow the POSIX standard:
                ``All line breaks or other characters not found in the table
@@ -414,34 +414,35 @@ int base64line(FILE *fp, char *buf)
     while (*p){
         char c1, c2, c3;
 
-        while ((b64_tab[*p] & '\100') != 0)
+        while ((b64_tab[*p] & '\100') != 0) 
             if (!*p || *p++ == '=') break;
-
+        
         if (!*p) continue;          /* This leaves the loop.  */
-
+        
         c1 = b64_tab[*p++];
-
+        
         while ((b64_tab[*p] & '\100') != 0) {
             if (!*p || *p++ == '=') {
                 HTProgress("illegal base64 line");
                 return 1;
             }
         }
-
+        
         c2 = b64_tab[*p++];
-
+        
         while (b64_tab[*p] == '\177') {
             if (!*p++) {
                 HTProgress("illegal base64 line");
                 return 1;
             }
         }
-
+          
         if (*p == '=') {
             fputc(c1 << 2 | c2 >> 4,fp);
+            last_data = 1;
             break;
         }
-
+            
         c3 = b64_tab[*p++];
 
         while (b64_tab[*p] == '\177') {
@@ -450,7 +451,7 @@ int base64line(FILE *fp, char *buf)
                 return 1;
             }
         }
-
+        
         fputc(c1 << 2 | c2 >> 4,fp);
         fputc(c2 << 4 | c3 >> 2,fp);
         if (*p == '=') {
@@ -461,7 +462,7 @@ int base64line(FILE *fp, char *buf)
         }
     }
     return 0;
-
+    
 }
 
 /*******************************************************/
@@ -488,7 +489,7 @@ void freeart(NewsArt *art)
 PRIVATE void ClearArtList NOARGS
 {
     NewsArt *temp,*tnext,*temp2,*tnext2;
-
+    
     temp = FirstArt;
     while(temp) {
 	tnext = temp->nextt;
@@ -536,7 +537,7 @@ PRIVATE NewsArt *NewArt NOARGS
 }
 
 /* AddArtTop ()
-   Add an Article to the thread chain
+   Add an Article to the thread chain 
 */
 PRIVATE void AddArtTop ARGS1(WWW_CONST NewsArt *, add)
 {
@@ -556,9 +557,9 @@ PRIVATE void AddArtTop ARGS1(WWW_CONST NewsArt *, add)
     /* If threaded, try to find some more of me ... */
     if(add->FirstRef){
 	for(temp = LastArt; temp; temp = temp->prevt)
-	    if( strmatch(add->FirstRef,temp->FirstRef)
+	    if( strmatch(add->FirstRef,temp->FirstRef) 
 		|| strmatch(add->FirstRef,temp->ID) ) break;
-    } else {
+    } else { 
 	for(temp = LastArt; temp; temp = temp->prevt)
 	    if(strmatch(add->ID,temp->FirstRef)) break;
     }
@@ -571,7 +572,7 @@ PRIVATE void AddArtTop ARGS1(WWW_CONST NewsArt *, add)
 	add->prevt = add->nextt = NULL;
 	add->next = NULL;
 	add->prev = temp;
-
+	
 	temp->next = add;
     } else {
 	/* Otherwise, tack it onto the back of the list */
@@ -604,7 +605,7 @@ PRIVATE void start_anchor ARGS1(WWW_CONST char *,  href)
 **	HT 	has a selection of zero length at the end.
 **	text 	points to the text to be put into the file, 0 terminated.
 **	addr	points to the hypertext refernce address,
-**		terminated by white space, comma, NULL or '>'
+**		terminated by white space, comma, NULL or '>' 
 */
 PRIVATE void write_anchor ARGS2(WWW_CONST char *,text, WWW_CONST char *,addr)
 {
@@ -714,14 +715,14 @@ PRIVATE BOOL initialize NOARGS
       fclose(fp);
     }
   }
-  if (!HTNewsHost)
+  if (!HTNewsHost) 
     HTNewsHost = DEFAULT_NEWS_HOST;
-
-
+  
+  
 #ifndef DISABLE_TRACE
   if (www2Trace) fprintf(stderr, "HTNews: initialising newsrc for host\n");
 #endif
-
+  
   s = -1;		/* Disconnected */
   return YES;
 }
@@ -744,7 +745,7 @@ PRIVATE int newswrite ARGS1(WWW_CONST char *, msg)
     int status;
     if( (status = NETWRITE(s, msg, strlen(msg))) <0){
 #ifndef DISABLE_TRACE
-	if (www2Trace)
+	if (www2Trace) 
 	    fprintf(stderr, "HTNews: Unable to send command. Disconnecting.\n");
 #endif
 	NETCLOSE(s);
@@ -756,13 +757,13 @@ PRIVATE int newswrite ARGS1(WWW_CONST char *, msg)
 
 PRIVATE int response ARGS1(WWW_CONST char *,command)
 {
-  int result;
+  int result;    
   char * p = response_text;
   if (command) {
     int status;
     int length = strlen(command);
 #ifndef DISABLE_TRACE
-    if (www2Trace)
+    if (www2Trace) 
       fprintf(stderr, "NNTP command to be sent: %s", command);
 #endif
     status = NETWRITE(s, command, length);
@@ -776,17 +777,17 @@ PRIVATE int response ARGS1(WWW_CONST char *,command)
       return status;
     } /* if bad status */
   } /* if command to be sent */
-
-  for(;;) {
+  
+  for(;;) {  
     if (((*p++=HTGetCharacter ()) == LF) || (p == &response_text[LINE_LENGTH]))  {
       *p++=0;				/* Terminate the string */
 #ifndef DISABLE_TRACE
       if (www2Trace) fprintf(stderr, "NNTP Response: %s\n", response_text);
 #endif
       sscanf(response_text, "%d", &result);
-      return result;
+      return result;	    
     } /* if end of line */
-
+    
     if (*(p-1) < 0) {
 #ifndef DISABLE_TRACE
       if (www2Trace) fprintf(stderr,
@@ -800,7 +801,7 @@ PRIVATE int response ARGS1(WWW_CONST char *,command)
 
 
 /* Setup our networking */
-PRIVATE int OpenNNTP NOARGS
+PRIVATE int OpenNNTP NOARGS 
 {
     /* CONNECTING to news host */
     char url[1024];
@@ -829,26 +830,26 @@ PRIVATE int OpenNNTP NOARGS
 	NETCLOSE(s);
 	s = -1;
 #ifndef DISABLE_TRACE
-	if (www2Trace)
+	if (www2Trace) 
 	    fprintf(stderr, "HTNews: Unable to connect to news host.\n");
 #endif
 	return 2;
 
     } else {
 #ifndef DISABLE_TRACE
-	if (www2Trace)
+	if (www2Trace) 
 	    fprintf(stderr, "HTNews: Connected to news host %s.\n",HTNewsHost);
 #endif
 	HTInitInput(s);		/* set up buffering */
 	if ((response(NULL) / 100) !=2) {
 	    NETCLOSE(s);
 	    s = -1;
-
+	    
 	    return 1;
 	}
     }
     return 0;
-}
+} 
 
 
 /* Interface with news-gui.c and various others... */
@@ -862,7 +863,7 @@ static char qline[LINE_LENGTH+1];
 char *NNTPgetquoteline(char *art)
 {
     char *p;
-    int i,status;
+    int i,f,status ;
 
     if (!initialized)
 	initialized = initialize();
@@ -873,7 +874,7 @@ char *NNTPgetquoteline(char *art)
 	HTProgress ("Could not set up news connection.");
 	return NULL;
     }
-
+    
     if(s < 0) {
 	HTProgress("Attempting to connect to news server");
 	if(OpenNNTP()){
@@ -890,7 +891,7 @@ char *NNTPgetquoteline(char *art)
 	HTInitInput(s);
 	sprintf(qline, "BODY <%s>%c%c", art, CR, LF);
 	status = response(qline);
-
+	
 	if (status != 222) return NULL;
     }
 
@@ -915,11 +916,11 @@ char *NNTPgetquoteline(char *art)
 	    break;
 	}
     }
-
+    
     if(qline[2]=='.' && qline[3] < ' ') return NULL;
     return qline;
 }
-
+ 
 int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
 {
     int status, done;
@@ -928,7 +929,7 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
     char buffer[LINE_LENGTH+1];
 
     *ref = *grp = *subj = *from = NULL;
-
+ 
     if (!initialized)
 	initialized = initialize();
     if (!initialized){
@@ -938,7 +939,7 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
 	HTProgress ("Could not set up news connection.");
 	return HT_NOT_LOADED;	/* FAIL */
     }
-
+    
     if(s < 0) {
 	HTProgress("Attempting to connect to news server");
 	if(OpenNNTP()){
@@ -954,38 +955,38 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
     HTInitInput(s);
     sprintf(buffer, "HEAD <%s>%c%c", art, CR, LF);
     status = response(buffer);
-
+	
     if (status == 221) {	/* Head follows - parse it:*/
-
+	
 	p = line;				/* Write pointer */
 	done = NO;
 	while(!done){
 	    char ch = *p++ = HTGetCharacter ();
 	    if (ch==(char)EOF) {
 		abort_socket();	/* End of file, close socket */
-		return -1;	/* End of file on response */
+		return 0;	/* End of file on response */
 	    }
-
+	    
 	    if ((ch == LF)
 		|| (p == &line[LINE_LENGTH]) ) {
-
+		
 		*--p=0;		/* Terminate  & chop LF*/
 		p = line;		/* Restart at beginning */
 #ifndef DISABLE_TRACE
 		if (www2Trace) fprintf(stderr, "G %s\n", line);
 #endif
 		switch(line[0]) {
-
+		    
 		case '.':
 		    done = (line[1]<' ');	/* End of article? */
 		    break;
-
+		    
 		case 'S':
 		case 's':
 		    if (match(line, "SUBJECT:"))
 			StrAllocCopy(*subj, line+9);/* Save subject */
 		    break;
-
+		    
 		case 'R':
 		case 'r':
 		    if (match(line, "REFERENCES:")) {
@@ -993,7 +994,7 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
 			StrAllocCopy(*ref,p+1);
 		    }
 		    break;
-
+		    
 		case 'N':
 		case 'n':
 		    if (match(line, "NEWSGROUPS:")) {
@@ -1001,7 +1002,7 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
 			StrAllocCopy(*grp,p+1);
 		    }
 		    break;
-
+		    
 		case 'f':
 		case 'F':
 		    if (match(line, "FROM:")) {
@@ -1017,21 +1018,19 @@ int NNTPgetarthdrs(char *art,char **ref, char **grp, char **subj, char **from)
 			}
 		    }
 		    break;
-
+		    
 		} /* end switch on first character */
-
+		
 		p = line;		/* Restart at beginning */
 	    } /* if end of line */
 	} /* Loop over characters */
     } /* If good response */
-
-    return 0;
 }
-
+ 
 int NNTPpost(char *from, char *subj, char *ref, char *groups, char *msg)
 {
     char buf[1024];
-
+  
     if (!initialized)
 	initialized = initialize();
     if (!initialized){
@@ -1041,7 +1040,7 @@ int NNTPpost(char *from, char *subj, char *ref, char *groups, char *msg)
 	HTProgress ("Could not set up news connection.");
 	return HT_NOT_LOADED;	/* FAIL */
     }
-
+    
     if(s < 0) {
 	HTProgress("Attempting to connect to news server");
 	if(OpenNNTP()){
@@ -1052,7 +1051,7 @@ int NNTPpost(char *from, char *subj, char *ref, char *groups, char *msg)
 	    return HT_NOT_LOADED;	/* FAIL */
 	}
     }
-
+    
     if(response("POST\r\n") != 340) {
 	HTProgress("Server does not allow posting.");
 	return 0;
@@ -1078,8 +1077,6 @@ int NNTPpost(char *from, char *subj, char *ref, char *groups, char *msg)
 	HTProgress("Article was posted successfully.");
 
     HTDoneWithIcon ();
-
-    return 0;
 }
 
 
@@ -1110,10 +1107,10 @@ NewsArt *is_news_url(char *s)
 /* These are called by their gui_news_* counterparts in gui-news.c */
 
 /* Beginning in 2.7b4, these now return the next/prev unread article/thread ,
-   unless newsShowAllArticles is True.  The previous unread article/thread
-   is set in the news_next functions.
+   unless newsShowAllArticles is True.  The previous unread article/thread 
+   is set in the news_next functions.  
 
-   news_next will now continue onto the next thread unless newsNoThreadJumping
+   news_next will now continue onto the next thread unless newsNoThreadJumping 
    is True.
 */
 
@@ -1121,7 +1118,7 @@ NewsArt *nextUnreadThread (NewsArt *art);
 NewsArt *prevUnreadThread (NewsArt *art);
 
 /* Return first unread article in list (thread) */
-NewsArt *firstUnread (NewsArt *art)
+NewsArt *firstUnread (NewsArt *art) 
 {
   NewsArt *a;
   newsgroup_t *tempNewsGroupS = NULL;
@@ -1145,7 +1142,7 @@ NewsArt *firstUnread (NewsArt *art)
 
 
 /* return next unread article after art */
-NewsArt *nextUnread (NewsArt *art, int probe)
+NewsArt *nextUnread (NewsArt *art, int probe) 
 {
   NewsArt *a;
   newsgroup_t *tempNewsGroupS = NULL;
@@ -1172,11 +1169,11 @@ NewsArt *nextUnread (NewsArt *art, int probe)
 }
 
 /* Return first unread thread in list */
-NewsArt *firstUnreadThread (NewsArt *art)
+NewsArt *firstUnreadThread (NewsArt *art) 
 {
   NewsArt *t, *a;
 
-  if (!art)
+  if (!art) 
     return NULL;
 
   if (!newsUseNewsRC || newsShowAllArticles || !newsNextIsUnread)
@@ -1193,7 +1190,7 @@ NewsArt *firstUnreadThread (NewsArt *art)
 }
 
 /* Return next unread thread in list */
-NewsArt *nextUnreadThread (NewsArt *art)
+NewsArt *nextUnreadThread (NewsArt *art) 
 {
   NewsArt *t;
 
@@ -1262,15 +1259,15 @@ NewsArt *prevUnreadThread (NewsArt *art)
 
 /* Goto the previous (unread) thread */
 void news_prevt(char *url)
-{
+{	
   NewsArt *art, *p;
-
+  
   if (art = is_news_url (url)) {
     if ((p = prevUnreadThread (art)) != NULL) {
       sprintf (url, "news:%s", p->ID);
       return;
     }
-  }
+  } 
   url[0] = 0;
   return;
 }
@@ -1279,7 +1276,7 @@ void news_prevt(char *url)
 void news_nextt(char *url)
 {
   NewsArt *art, *p;
-
+  
   if ((art = is_news_url(url)) != NULL) {
     if ((p=nextUnreadThread (art))) {
       sprintf (url, "news:%s", p->ID);
@@ -1296,7 +1293,7 @@ void news_prev(char *url)
 {
     NewsArt *art, *p;
 
-    if ((art = is_news_url(url)) == NULL) {
+    if ((art = is_news_url(url)) == NULL) { 
       url[0] = 0;
       return;
     }
@@ -1344,24 +1341,24 @@ void news_index(char *url)
 /* Returns the status of the news buttons */
 void news_status(char *url, int *prevt, int *nextt, int *prev, int *next, int *follow)
 {
-    NewsArt *art;
+    NewsArt *art,*tmp;
 
     if( art = is_news_url(url) ) {
-      if(prevUnread(art,!newsNoThreadJumping))
+      if(prevUnread(art,!newsNoThreadJumping)) 
 	*prev = 1;
-      else
+      else 
 	*prev = 0;
-
-      if(prevUnreadThread(art))
+      
+      if(prevUnreadThread(art)) 
 	*prevt = 1;
       else
 	*prevt = 0;
-
+      
       if (nextUnread (art,!newsNoThreadJumping))
 	*next = 1;
       else
 	*next = 0;
-
+      
       if (nextUnreadThread (art))
 	*nextt = 1;
       else
@@ -1386,7 +1383,7 @@ void news_status(char *url, int *prevt, int *nextt, int *prev, int *next, int *f
 
    Returns: pointer to a static spaces string, each call to make spaces will
             overwrite this buffer.
-
+   
    Notes: this takes the string in str and makes a string of spaces that will
           (when concatenated with str) form a string len spaces long.
 */
@@ -1404,13 +1401,13 @@ char *makespaces (char *str, int len)
       p++;
     }
     *p = 0;
-  } else if (l > len) {
+  } else if (l > len) { 
     spaces[0] = 0;
   }
   return spaces;
 }
 
-
+		
 /*	Read in an Article					read_article
 **	------------------
 **
@@ -1422,7 +1419,7 @@ char *makespaces (char *str, int len)
 ** On entry,
 **	s	Global socket number is OK
 **	HT	Global hypertext object is ready for appending text
-*/
+*/       
 PRIVATE void read_article ARGS1 (char *, artID)
 {
     int i;
@@ -1432,21 +1429,21 @@ PRIVATE void read_article ARGS1 (char *, artID)
     char *references=NULL;			/* Hrefs for other articles */
     char *newsgroups=NULL;			/* Newsgroups list */
     char *from=NULL,*subj=NULL,*org=NULL,*date=NULL;
-    char *filename=NULL;
+    char *filename;
     char *l = line;
     int f; /* ':' flag */
     int decode=0; /*uudecoding...*/
-    FILE *fp = NULL;
-
+    FILE *fp;
+        
     char *p = line,*pp,*m;
     BOOL done = NO;
 
-    NewsArt *art,*art2,*next;
+    NewsArt *art,*art2,*art_t, *next;
     int ll;
-
+    
 
     HTMeter(0,NULL);
-
+    
     ll= strlen(artID)-3; /* ">\n\r" should be stripped outside !!! */
     for(art = FirstArt; art; art = art -> nextt){
       if(!strncmp(art->ID,artID,ll)) break;
@@ -1459,16 +1456,16 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	}
       }
     }
-
+    
     if(art) {
       CurrentArt = art;
     } else {
       CurrentArt = NULL;
     }
-
+    
 /*	Read in the HEADer of the article:
 **
-**	The header fields are either ignored, or formatted
+**	The header fields are either ignored, or formatted 
 **      and put into the text.
 */
     while(!done){
@@ -1477,7 +1474,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	abort_socket();	/* End of file, close socket */
 	return;		/* End of file on response */
       }
-      if ((ch == LF) || (p == &line[LINE_LENGTH])) {
+      if ((ch == LF) || (p == &line[LINE_LENGTH])) {            
 	*--p=0;				/* Terminate the string */
 #ifndef DISABLE_TRACE
 	if (www2Trace) fprintf(stderr, "H %s\n", line);
@@ -1487,17 +1484,17 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	} else {
 	  switch(line[0]) {
 	  case '.':
-	    if (line[1]<' ')
+	    if (line[1]<' ') 
 	      done = 1;
 	    break;
 	  case 'S':
 	  case 's':
-	    if(match(line, "SUBJECT:"))
+	    if(match(line, "SUBJECT:")) 
 	      subj = strdup(&line[8]);
 	    break;
 	  case 'D':
 	  case 'd':
-	    if(match(line, "DATE:"))
+	    if(match(line, "DATE:")) 
 	      date = strdup(&line[5]);
 	    break;
 	  case 'L':
@@ -1507,35 +1504,35 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	    break;
 	  case 'F':
 	  case 'f':
-	    if(match(line, "FROM:"))
+	    if(match(line, "FROM:")) 
 	      from = strdup(&line[5]);
 	    break;
 	  case 'O':
 	  case 'o':
-	    if(match(line, "ORGANIZATION:"))
+	    if(match(line, "ORGANIZATION:")) 
 	      org = strdup(&line[13]);
 	    break;
 	  case 'N':
 	  case 'n':
-	    if(match(line, "NEWSGROUPS:"))
+	    if(match(line, "NEWSGROUPS:")) 
 	      newsgroups = strdup(&line[11]);
 	    break;
 	  case 'R':
 	  case 'r':
-	    if(match(line, "REFERENCES:"))
+	    if(match(line, "REFERENCES:")) 
 	      references = strdup(&line[11]);
 	    break;
 	  default:
-
+	    
 	    /* unknown headers ignored */
 	    break;
 	  }
 	}
-
+	
 	p = line;			/* Restart at beginning */
       } /* if end of line */
     } /* Loop over characters */
-
+    
     if(subj) {
       PUTS("<H2>");
       PUTS(subj);
@@ -1554,15 +1551,15 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	PUTS(", ");
 	PUTS(org);
 	free(org);
-      }
+      }       
       PUTS("</I><BR>\n");
     }
     if(from) {
       PUTS("<B>From:</B> <I>");
       if (parseemail (from,duff,buf)) {
-	snprintf (line, sizeof(line), "<A HREF=\"mailto:%s\"> %s </A>   ", buf, duff);
+	sprintf (line, "<A HREF=\"mailto:%s\"> %s </A>   ", buf, duff);  
 	PUTS (line);
-      } else
+      } else 
 	PUTS (from);
       PUTS("</I><BR>");
       free(from);
@@ -1589,7 +1586,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 			  PUTS(line);
 			  i++;
                         }
-                        break;
+                        break;   
 	    }
 	  }
 	  if(!*p) break;
@@ -1598,18 +1595,18 @@ PRIVATE void read_article ARGS1 (char *, artID)
       free(references);
       PUTS("</I><BR>\n");
     }
-
+    
     if(linecount) {
       lineinc = linecount/100;
       if(lineinc < 1) lineinc = 1;
     }
-
+    
     PUTS("<HR>\n");
-
+    
     /*	Read in the BODY of the Article:
      */
     (*targetClass.start_element)(target, HTML_PRE , 0, 0);
-
+    
     p = line;
     done = 0;
     while(!done){
@@ -1652,10 +1649,10 @@ PRIVATE void read_article ARGS1 (char *, artID)
             }
             linenum++;
             if(linecount && !(linenum%lineinc)) {
-	      HTMeter((linenum*100)/(linecount),NULL);
+	      HTMeter((linenum*100)/(linecount),NULL);            
             }
             switch(decode) {
-            case 1:
+            case 1:                        
 	      /* uuencoded */
 	      if(uudecodeline(fp,line)){
 		decode=6;
@@ -1679,7 +1676,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		PUTS("\"><BR>");
 	      }
 	      p = line;
-	      continue;
+	      continue;                       
             case 3:
 	      /* is mime, looking for encoding... */
 	      if(match(line,"CONTENT-TRANSFER-ENCODING: BASE64")){
@@ -1700,12 +1697,12 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		continue;
 	      }
 	      break;
-
+	      
             case 5: /* possible mime encap encoding crud */
 	      if(match(line,"CONTENT-TYPE: IMAGE")) {
 		decode = 3;
 		break;
-	      } else {
+	      } else {   
 		decode = 0;
 	      }
 	      break;
@@ -1716,7 +1713,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		decode = 3;
 		break;
 	      }
-	      if(!strncmp(line,"begin",5)){
+	      if(!strncmp(line,"begin",5)){    
 		decode=1;
 		fp = startuudecode(filename = mo_tmpnam(NULL));
 		HTProgress("uudecoding image data...");
@@ -1724,9 +1721,9 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		continue;
 	      }
             }
-
+            
 	    /* HTTP, FTP, MAILTO, GOPHER,  */
-            for(f=0, l=pp=line;*pp;pp++) {
+            for(f=0, l=pp=line;*pp;pp++) { 
 	      if(f) {
 		if(isspace(*pp) || (*pp=='"') || (*pp=='<') || (*pp=='>')){
 		  ll = *pp;
@@ -1740,7 +1737,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		  l = pp;
 		  f=0;
 		}
-	      }
+	      }           
 	      if(*pp=='<') {
 		*pp=0;
 		PUTS(l);
@@ -1777,10 +1774,10 @@ PRIVATE void read_article ARGS1 (char *, artID)
 		  }
 		}
 		continue;
-	      }
+	      }                        
             }
             PUTS(l);
-#ifdef OLD
+#ifdef OLD            
             for(f=1,l=pp=line;*pp;pp++){
 	      if(*pp == '<'){
 		if(strchr(pp,'>')){
@@ -1805,15 +1802,15 @@ PRIVATE void read_article ARGS1 (char *, artID)
 #endif
             p = line;				/* Restart at beginning */
       }
-
+      
     } /* Loop over characters */
-
+    
     (*targetClass.end_element)(target, HTML_PRE);
-
-    /* Mark this article read in all the groups we care about
-       Also figure out the next article to read
+    
+    /* Mark this article read in all the groups we care about 
+       Also figure out the next article to read 
      */
-
+   
     if ((next = nextUnread (CurrentArt,0)) == NULL) {
       if ((next = nextUnreadThread (CurrentArt)) == NULL) {
 	next = CurrentArt;
@@ -1825,7 +1822,7 @@ PRIVATE void read_article ARGS1 (char *, artID)
 
     NextArt = next;
     if (CurrentArt) {
-      char *tok;
+      char *tok, d, *last;
       newsgroup_t *ng;
 
       if (newsgroups) {
@@ -1837,12 +1834,12 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	  tok = strtok (NULL, ", ;:\t\n");
 	}
       } else if (NewsGroup) {
-	if (ng = findgroup (NewsGroup)) {
+	if (ng = findgroup (NewsGroup)) { 
 	  markread (ng, CurrentArt->num);
 	}
       }
     }
-
+      
     HTMeter(100,NULL);
 }
 
@@ -1858,18 +1855,19 @@ PRIVATE void read_article ARGS1 (char *, artID)
 	      do not handle it here.
        2.7b4: Added support for newsrc and subscribed news.
        2.7b5: Made it faster.
-*/
+*/        
 PRIVATE void read_list NOARGS
 {
-  char line[LINE_LENGTH+1], group[LINE_LENGTH], elgroup[LINE_LENGTH],
+  char line[LINE_LENGTH+1], group[LINE_LENGTH], elgroup[LINE_LENGTH], 
     postable, *p;
-  int first, last, junk, m=0, next_m=20, done=0, intr, g=0, next_g = 50, l=0, lastg=0,mark=0;
+  int first, last, junk, m=0, next_m=20, done=0, intr, g=0, next_g = 50, l=0, lastg=0,mark=0;  
   newsgroup_t *n=NULL, *nn=NULL;
+  extern int twirl_increment;
 
   START (HTML_TITLE);
   PUTS ("Newsgroup Listing");
   END (HTML_TITLE);
-
+    
   HTMeter (0,NULL);
   HTProgress ("Getting newsgroup information from NNTP server");
 
@@ -1909,7 +1907,7 @@ PRIVATE void read_list NOARGS
 	} else {
 	  intr = HTCheckActiveIcon(0);
 	}
-
+	
 	if (intr) {
 	  HTProgress ("Transfer Interrupted");
 	  return;
@@ -1921,7 +1919,7 @@ PRIVATE void read_list NOARGS
 	  /* Attempt to estimate where we are at in the big list */
 	  if ((m*100/5000) < 100)
 	    HTMeter (m*100/8000,NULL);
-	  else
+	  else 
 	    HTMeter (99, "99%");
 	}
 
@@ -1943,7 +1941,7 @@ PRIVATE void read_list NOARGS
 	    n = findgroup (group);
 	    if (!LastGroup)
 	      LastGroup = n;
-	    if (n) {
+	    if (n) {   
 	      if (LastGroup == n)
 		lastg = 1;
 
@@ -1955,19 +1953,19 @@ PRIVATE void read_list NOARGS
 	      }
 	      if (postable == 'y')
 		n->attribs |= naPOST;
-
-      	      if (n->attribs&naSUBSCRIBED &&
-		  (newsShowAllGroups || n->unread>0
+	      
+      	      if (n->attribs&naSUBSCRIBED && 
+		  (newsShowAllGroups || n->unread>0 
 		   || newsShowReadGroups)) {
-		snprintf(line, sizeof(line), "%s % 7ld S <A HREF=\"news:%s\">%s</A> \n",
+		sprintf(line,"%s % 7d S <A HREF=\"news:%s\">%s</A> \n",
 			(lastg==1)?"<b>&gt;&gt;&gt;</b>":"   ",
 			n->unread, n->name, elgroup);
 		PUTS (line);
 		if (lastg==1)
 		  lastg=2;
-	      }
+	      } 
 	    } else {
-	      snprintf(line, sizeof(line), "    % 7d U <A HREF=\"news:%s\">%s</A> \n",
+	      sprintf(line,"    % 7d U <A HREF=\"news:%s\">%s</A> \n",
 		      last<first?0:last-first, group, elgroup);
 	      PUTS(line);
 	    }
@@ -1998,7 +1996,7 @@ PRIVATE void read_list NOARGS
       /* contact the server about this group */
       sprintf (line, "GROUP %s\r\n", n->name);
       if ((first = response (line)) != 211) {
-	snprintf(line, sizeof(line), "??????? ? %s <I>Group not found on server </I>\n", elgroup);
+	sprintf(line,"??????? ? %s <I>Group not found on server </I>\n", elgroup);
 	PUTS(line);
 	n = nextgroup (n);
 	continue;
@@ -2013,24 +2011,24 @@ PRIVATE void read_list NOARGS
 	n->attribs |= naSEQUENCED;
       }
 
-
-      if (LastGroup == n && (n->unread>0 || newsShowAllGroups))
+      
+      if (LastGroup == n && (n->unread>0 || newsShowAllGroups)) 
 	lastg = 1;
       else if (LastGroup == n)
 	lastg = 2;
       else if (nn == n && !mark)
 	lastg = 1;
       if (newsShowAllGroups  || n->unread>0 || newsShowReadGroups) {
-	snprintf(line, sizeof(line), "%s % 7ld %s <A HREF=\"news:%s\">%s</A> \n",
+	sprintf(line,"%s % 7d %s <A HREF=\"news:%s\">%s</A> \n",
 		(lastg==1)? "<b>&gt;&gt;&gt;</b>":"   ",
-		n->unread, n->attribs&naSUBSCRIBED?"S":"U",
+		n->unread, n->attribs&naSUBSCRIBED?"S":"U", 
 		n->name, elgroup);
 	PUTS(line);
 	l++;
 	if (lastg == 1)
 	  mark = 1;
 	lastg--;
-      }
+      } 
       n = nextgroup (n);
     }
   }
@@ -2081,7 +2079,7 @@ int parsexover(char *x, char **num, char **title, char **from,
   *x = 0;                           /* terminate */
   x++;                              /* bump to start of next field */
   *ref = x;
-
+  
   while(*x && *x != '\t') x++;      /* step to next tab */
   if(!*x) return 0;                 /* early end of string - bad record */
   *x = 0;                           /* terminate */
@@ -2107,18 +2105,20 @@ PRIVATE void XBuildArtList ARGS3(
 )
 {
     NewsArt *art;
-    char *p,*aname=NULL, *aref, abuf[1024+1];
+    char *p,*aname=NULL, *author=NULL, *aref, abuf[1024+1];
+    BOOL done;
 
     char *num,*title,*date,*msgid,*ref,*bytes,*lines,*from=NULL;
 
     char buf[2048];
 
+    char *reference=0;			/* Href for article */
     int status, count, first, last;	/* Response fields */
 					/* count is only an upper limit */
-    int lineinc;
+    int c,i,lineinc;
 
     HTMeter(0,NULL);
-
+    
 #ifndef DISABLE_TRACE
     if(www2Trace) fprintf(stderr,"[%s]\n",response_text);
 #endif
@@ -2141,12 +2141,12 @@ PRIVATE void XBuildArtList ARGS3(
     }
 
     GroupFirst = first;
-    GroupLast = last;
+    GroupLast = last; 
     ReadLast = last;
 
-    if (first_required<GroupFirst)
- 	first_required = GroupFirst;
-    if ((last_required==0) || (last_required > GroupLast))
+    if (first_required<GroupFirst) 
+ 	first_required = GroupFirst;     
+    if ((last_required==0) || (last_required > GroupLast)) 
 	last_required = GroupLast;
 
     if(first_required > last_required) return;
@@ -2155,19 +2155,19 @@ PRIVATE void XBuildArtList ARGS3(
     HTInitInput(s);
 
     sprintf(buf, "XOVER %d-%d\r\n", first_required, last_required);
-    if(response(buf) != 224) return;
+    if(response(buf) != 224) return; 
 
     HTProgress("Threading Articles");
 
     lineinc = count/100;
     if(lineinc < 1) lineinc = 1;
-
-
+    
+    
     for(;;){
         if(!(Count%lineinc) && count) {
-            HTMeter((Count*100)/(count),NULL);
+            HTMeter((Count*100)/(count),NULL);            
         }
-
+	
 	/* EOS test needed */
 	for(p = buf;*p = HTGetCharacter();p++){
 	    if(*p=='\r' || *p=='\n'){
@@ -2188,9 +2188,9 @@ PRIVATE void XBuildArtList ARGS3(
 
 	art->num = atoi(num);
 	Count++;
-
+	     	
 	StrAllocCopy(art->SUBJ, title);
-
+	
 	if(ref[0]){
 	    p = ref;
 	    aref = p;
@@ -2213,7 +2213,7 @@ PRIVATE void XBuildArtList ARGS3(
 		p--;
 	    }
 	}
-
+	
 	msgid++; /* Chop < */
 	msgid[strlen(msgid)-1]=0;		/* Chop > */
 	StrAllocCopy(art->ID, msgid);
@@ -2232,7 +2232,7 @@ PRIVATE void XBuildArtList ARGS3(
     }
 
     HTMeter(100,NULL);
-
+    
     HTProgress("Done Threading Articles");
 }
 
@@ -2244,11 +2244,12 @@ PRIVATE void BuildArtList ARGS3(
 )
 {
     NewsArt *art;
+    char *p,*aname, *author, *aref, abuf[1024+1];
     BOOL done;
-    char *p,*aname, *aref, abuf[1024+1];
 
     char buffer[LINE_LENGTH];
     char line[LINE_LENGTH];
+    char *reference=0;			/* Href for article */
     int artno;				/* Article number WITHIN GROUP */
     int status, count, first, last;	/* Response fields */
 					/* count is only an upper limit */
@@ -2259,7 +2260,6 @@ PRIVATE void BuildArtList ARGS3(
     if(www2Trace) fprintf(stderr,"[%s]",response_text);
 #endif
     sscanf(response_text, "%d %d %d %d", &status, &count, &first, &last);
-
 #ifndef DISABLE_TRACE
     if(www2Trace) fprintf(stderr,"Newsgroup status=%d, count=%d, (%d-%d)",
     			status, count, first, last);
@@ -2274,29 +2274,29 @@ PRIVATE void BuildArtList ARGS3(
     }
 
 
-    if (first_required<GroupFirst)
+    if (first_required<GroupFirst) 
 	first_required = GroupFirst;           /* clip */
-    if ((last_required==0) || (last_required > GroupLast))
+    if ((last_required==0) || (last_required > GroupLast)) 
 	last_required = GroupLast;
 
 /*	Read newsgroup using individual fields:
 */
-    c = 0;
+    c = 0; 
     artlist = NULL;
 
     if(count){
 	if(!(artlist = (int *) malloc(sizeof(int) * (count+2))))
 	    outofmem(__FILE__, "BuildArtList");
-
+	
 	if(response("listgroup\r\n") != 211){
 	    /* try XHDR if LISTGROUP fails */
 	    /* thanks to Martin Hamilton for this bit 'o code...
-               his choice of header, not mine
+               his choice of header, not mine 
             */
 	    sprintf(buffer, "xhdr anarchy-in-the-uk %d-%d\r\n", first, last);
-
+ 
 	    if(response(buffer) != 221) {
-		HTProgress("Cannot get article list from news server");
+		HTProgress("Cannot get article list from news server");    
 		return;
 	    }
 	}
@@ -2305,7 +2305,7 @@ PRIVATE void BuildArtList ARGS3(
 	artlist[0]=0;
 	while(c<(count+2)){
 	    char ch = HTGetCharacter ();
-
+	    
 	    if (ch==(char)EOF) {
 		abort_socket();	/* End of file, close socket */
 		return;		/* End of file on response */
@@ -2319,8 +2319,8 @@ PRIVATE void BuildArtList ARGS3(
 		artlist[c]=0;
 	    } else {
 		if (isdigit(ch))
-		    artlist[c] = artlist[c]*10 + ch-'0';
-	    }
+		    artlist[c] = artlist[c]*10 + ch-'0';	   
+	    } 
 	} /* Loop over characters */
     }
 
@@ -2328,29 +2328,29 @@ PRIVATE void BuildArtList ARGS3(
     for(i=0;i<c;i++){
 	artno = artlist[i];
 
-	if(artno <= GroupLast)
+	if(artno <= GroupLast) 
 	  continue;
 	/* FLUSH!!! */
 	HTInitInput(s);
 	sprintf(buffer, "HEAD %d%c%c", artno, CR, LF);
 	status = response(buffer);
-
+	
 	/*	fprintf(stderr,"%d:[%d]:%s\n",artno,status,buffer);*/
-
+	
 	if (status == 221) {	/* Head follows - parse it:*/
-
+	  
 	  art = NewArt();
 	  art->num = artno;
 	  Count++;
-
+	  
 	  if(!(Count % 25) ) {
 	    sprintf(buffer, "Threading Article %d of %d",Count,count);
 	    HTProgress (buffer);
 	  }
-
+	  
 	  if(!ReadFirst || artno<ReadFirst) ReadFirst = artno;
 	  if(!ReadLast || artno>ReadLast) ReadLast = artno;
-
+	  
 	  p = line;				/* Write pointer */
 	  done = NO;
 	  while(!done){
@@ -2359,26 +2359,26 @@ PRIVATE void BuildArtList ARGS3(
 	      abort_socket();	/* End of file, close socket */
 	      return;		/* End of file on response */
 	    }
-
+	    
 	    if ((ch == LF) || (p == &line[LINE_LENGTH]) ) {
-
+	      
 	      *--p=0;		/* Terminate  & chop LF*/
 	      p = line;		/* Restart at beginning */
 #ifndef DISABLE_TRACE
 	      if (www2Trace) fprintf(stderr, "G %s\n", line);
 #endif
 	      switch(line[0]) {
-
+		
 	      case '.':
 		done = (line[1]<' ');	/* End of article? */
 		break;
-
+		
 	      case 'S':
 	      case 's':
 		if (match(line, "SUBJECT:"))
 		  StrAllocCopy(art->SUBJ, line+9);/* Save subject */
 		break;
-
+		
 	      case 'R':
 	      case 'r':
 		if (match(line, "REFERENCES:")) {
@@ -2404,7 +2404,7 @@ PRIVATE void BuildArtList ARGS3(
 		  }
 		}
 		break;
-
+		
 	      case 'M':
 	      case 'm':
 		if (match(line, "MESSAGE-ID:")) {
@@ -2413,7 +2413,7 @@ PRIVATE void BuildArtList ARGS3(
 		  StrAllocCopy(art->ID, addr);
 		}
 		break;
-
+		
 	      case 'f':
 	      case 'F':
 		if (match(line, "FROM:")) {
@@ -2431,9 +2431,9 @@ PRIVATE void BuildArtList ARGS3(
 		    }
 		}
 		break;
-
+		
 	      } /* end switch on first character */
-
+	      
 	      p = line;		/* Restart at beginning */
 	    } /* if end of line */
 	  } /* Loop over characters */
@@ -2441,15 +2441,15 @@ PRIVATE void BuildArtList ARGS3(
 
 	  /*	 indicate progress!   @@@@@@
 	   */
-
+	  
 	} /* If good response */
-    } /* Loop over article */
-
+    } /* Loop over article */	 
+    
     if(artlist) free(artlist);
-
+    
     GroupLast = last;
     GroupFirst = first;
-
+    
     HTProgress("Done Threading Articles");
 }
 
@@ -2469,11 +2469,18 @@ PRIVATE void read_group ARGS3(
 )
 {
     NewsArt *art,*art2, *f;
+    char *p;
+    BOOL done;
     char buffer[LINE_LENGTH], subj[LINE_LENGTH];
-    char from[LINE_LENGTH];
+    char line[LINE_LENGTH], from[LINE_LENGTH];
     char efrom[LINE_LENGTH], esubj[LINE_LENGTH];
-    int i,mark=0;
-
+    char *reference=0;			
+    int i,artno, mark=0;			
+    int tc=0;
+    int status, count;	                 /* Response fields */
+			 /* count is only an upper limit */
+    char em[255+1];
+    
     if ((NewsGroupS = findgroup (groupName)) == NULL) {
       /* Add group unsub'd to hash table */
       if((NewsGroupS = addgroup (groupName, first, last, 1))==NULL) {
@@ -2482,7 +2489,7 @@ PRIVATE void read_group ARGS3(
 	return;
       }
       NewsGroupS->attribs |= naUPDATE;
-    }
+    } 
 
     if (NewsGroup) {
       free (NewsGroup);
@@ -2490,19 +2497,19 @@ PRIVATE void read_group ARGS3(
     }
 
     if ((f = firstUnreadThread (FirstArt)) == NULL) {
-      sprintf (buffer, "\nNo %sarticles in this group.\n",
+      sprintf (buffer, "\nNo %sarticles in this group.\n", 
 	       newsShowAllArticles?"":"unread ");
       markrangeread (NewsGroupS, NewsGroupS->minart, NewsGroupS->maxart);
       PUTS (buffer);
       return;
     }
-
+    
     /*	Set window title */
     START (HTML_TITLE);
     sprintf (buffer, "Newsgroup: %s", groupName);
     PUTS (buffer);
     END (HTML_TITLE);
-
+    
 
     /* If !ConfigView then the format is:
 
@@ -2516,7 +2523,7 @@ PRIVATE void read_group ARGS3(
     */
 
     /* nextUnreadThread determines the next thread to go to.
-       it returns the next article in the next thread
+       it returns the next article in the next thread 
        It looks at a whole bunch of globals to see what the next article
        should be ...
     */
@@ -2540,12 +2547,12 @@ PRIVATE void read_group ARGS3(
 	    continue;
 	  i++;
 	}
-	if (!i && !newsShowAllArticles)
+	if (!i && !newsShowAllArticles) 
 	  continue;
 	/* Write summary */
-	sprintf (buffer, "%s % 4d <A HREF=\"news:%s\">%s</A>%s %s\n",
-		 (mark==1)?"<b>&gt;&gt;&gt;</b>":"   ", i, art->ID, esubj,
-		 makespaces(subj,newsSubjWidth),
+	sprintf (buffer, "%s % 4d <A HREF=\"news:%s\">%s</A>%s %s\n", 
+		 (mark==1)?"<b>&gt;&gt;&gt;</b>":"   ", i, art->ID, esubj, 
+		 makespaces(subj,newsSubjWidth), 
 		 efrom);
 	PUTS (buffer);
 	if (mark==1)
@@ -2561,9 +2568,9 @@ PRIVATE void read_group ARGS3(
 	  compact_string (art2->FROM, from, newsAuthWidth, 3,3);
 	  escapeString (subj, esubj);
 	  escapeString (from, efrom);
-	  sprintf (buffer, "%s      <A HREF=\"news:%s\">%s</A>%s %s\n",
-		   (mark==1)?"<b>&gt;&gt;&gt;</b>":"   ", art2->ID, esubj,
-		   makespaces(subj,newsSubjWidth),
+	  sprintf (buffer, "%s      <A HREF=\"news:%s\">%s</A>%s %s\n", 
+		   (mark==1)?"<b>&gt;&gt;&gt;</b>":"   ", art2->ID, esubj, 
+		   makespaces(subj,newsSubjWidth), 
 		   efrom);
 	  PUTS (buffer);
 	  if (mark==1)
@@ -2592,23 +2599,23 @@ PUBLIC int HTLoadNews ARGS4(
 {
   char command[257];			/* The whole command */
   char groupName[GROUP_NAME_LENGTH];	/* Just the group name */
-  char buf[LINE_LENGTH+1], *p1;
+  char buf[LINE_LENGTH+1], *pt, *p1;
   int status;				/* tcp return */
-  int retries;			        /* A count of how hard we have tried */
+  int retries;			        /* A count of how hard we have tried */ 
   BOOL group_wanted;			/* Flag: group was asked for, not article */
   BOOL list_wanted;			/* Flag: group was asked for, not article */
   long first, last;			/* First and last articles asked for */
-
+  
   int has_xover;
   diagnostic = (format_out == WWW_SOURCE);	/* set global flag */
-
+  
 
 #ifndef DISABLE_TRACE
-  if (www2Trace)
+  if (www2Trace) 
     fprintf(stderr, "HTNews: Looking for %s\n", arg);
 #endif
-
-  if (!initialized)
+  
+  if (!initialized) 
     initialized = initialize();
   if (!initialized) {
     HTProgress ("Could not set up news connection.");
@@ -2616,10 +2623,10 @@ PUBLIC int HTLoadNews ARGS4(
   }
 
   /* Pull in the newsrc data if necessary */
-  if (newsrc_init (HTNewsHost) != 0) {
+  if (newsrc_init (HTNewsHost) != 0) { 
     HTProgress ("Not using newsrc data...");
   }
-
+    
   /* Update the preferences so we don't have to make a function call for
      every newsShow** resource access.
    */
@@ -2639,18 +2646,16 @@ PUBLIC int HTLoadNews ARGS4(
   **		xxx@yyy			Article
   **		<xxx@yyy>		Same article
   **		xxxxx			News group (no "@")
-  */
+  */        
   group_wanted = (strchr(arg, '@')==0) && (strchr(arg, '*')==0);
   list_wanted  = (strchr(arg, '@')==0) && (strchr(arg, '*')!=0);
-
+    
   /* Don't use HTParse because news: access doesn't follow traditional
      rules. For instance, if the article reference contains a '#',
-     the rest of it is lost -- JFG 10/7/92, from a bug report
+     the rest of it is lost -- JFG 10/7/92, from a bug report 
   */
   if (!my_strncasecmp (arg, "news:", 5))
     p1 = arg + 5;  /* Skip "news:" prefix */
-  else
-    p1 = arg;
   if (group_wanted) {
     strcpy (command, "GROUP ");
     first = 0;
@@ -2659,37 +2664,37 @@ PUBLIC int HTLoadNews ARGS4(
     strcat (command, groupName);
   } else if (!list_wanted) {
     strcpy (command, "ARTICLE ");
-    if (strchr(p1, '<')==0)
+    if (strchr(p1, '<')==0) 
       strcat(command,"<");
     strcat(command, p1);
-    if (strchr(p1, '>')==0)
+    if (strchr(p1, '>')==0) 
 	strcat(command,">");
   } else {
 	command[0] = 0;
   }
-
+  
   {
     char * p = command + strlen(command);
     *p++ = CR;		/* Macros to be correct on Mac */
     *p++ = LF;
     *p++ = 0;
   }
-
+  
   if (!*arg) {
     HTProgress ("Could not load data.");
     return HT_NOT_LOADED;			/* Ignore if no name */
   }
-
-  /*  Make a hypertext object with an anchor list. */
+  
+  /*  Make a hypertext object with an anchor list. */       
   node_anchor = anAnchor;
   target = HTML_new(anAnchor, format_out, stream);
-  targetClass = *target->isa;
-
-  /*  Now, let's get a stream setup up from the NewsHost: */
+  targetClass = *target->isa;	
+  
+  /*  Now, let's get a stream setup up from the NewsHost: */       
   for (retries=0; retries<2; retries++) {
     target = HTML_new(anAnchor, format_out, stream);
     targetClass = *target->isa;	/* Copy routine entry points */
-      if (s < 0)
+      if (s < 0) 
 	if(status = OpenNNTP()){
 	  char message[256];
 	  switch(status){
@@ -2713,25 +2718,25 @@ PUBLIC int HTLoadNews ARGS4(
 	    HTProgress ("Could not access news host.");
 	    sprintf(message,"\nCould not access news host %s.  "
 		    "Try setting environment variable <code>NNTPSERVER</code> "
-		    "to the name of your news host, and restart Mosaic.",
+		    "to the name of your news host, and restart Mosaic.", 
 		    HTNewsHost);
-
+	    
 	    PUTS(message);
 	    (*targetClass.end_document)(target);
 	    (*targetClass.free)(target);
 	    return HT_LOADED;
 	  case 3:
 	    HTProgress ("Connection interrupted.");
-	    (*targetClass.handle_interrupt)(target);
-
+	    (*targetClass.handle_interrupt)(target);	    
+	    
 	    return HT_INTERRUPTED;
 	  }
 	}
-
+      
       status = response("XOVER\r\n");
-      if(status != 500)
-	has_xover = 1;
-      else
+      if(status != 500) 
+	has_xover = 1; 
+      else 
 	has_xover = 0;
 
       /* FLUSH!!! */
@@ -2741,7 +2746,7 @@ PUBLIC int HTLoadNews ARGS4(
       if (!list_wanted) {
 	status = response(command);
 	strcpy (buf, response_text);
-      } else {
+      } else { 
 	status = 211;
       }
 
@@ -2749,7 +2754,7 @@ PUBLIC int HTLoadNews ARGS4(
       if (www2Trace)
 	fprintf (stderr, "News: Sent '%s', status %d\n", command, status);
 #endif
-      if (status < 0)
+      if (status < 0) 
 	break;
       if ((status/100) != 2) {
 	PUTS(response_text);
@@ -2759,12 +2764,12 @@ PUBLIC int HTLoadNews ARGS4(
 	s = -1;
 	continue;	/* Try again */
       }
-
+      
       /*  Load a group, article, etc */
       if (list_wanted) {
 	/* Destroy all the article stuff */
 	ClearArtList ();
-	if (NewsGroupS)
+	if (NewsGroupS) 
 	  NewsGroupS = NULL;
 	if (NewsGroup)
 	  free (NewsGroup);
@@ -2774,21 +2779,21 @@ PUBLIC int HTLoadNews ARGS4(
 	HTMeter (100,NULL);
 	HTDoneWithIcon ();
 	HTProgress ("Rendering newsgroup listing... one moment please");
-      } else if (group_wanted){
+      } else if (group_wanted){ 
 	int l,h,j;
-
-	if(has_xover)
+	
+	if(has_xover) 
 	  XBuildArtList(groupName, first, last);
-	else
+	else 
 	  BuildArtList(groupName, first, last);
 
-	if (sscanf (buf, "%d %d %d %d", &j, &j, &l, &h) == 4)
+	if (sscanf (buf, "%d %d %d %d", &j, &j, &l, &h) == 4) 
 	  read_group(groupName, l, h);
-	else
+	else 
 	  read_group(groupName, 0, -1);
 	HTMeter (100,NULL);
 	HTDoneWithIcon ();
-      } else {
+      } else { 
 	read_article(&command[9]);
 	HTMeter (100,NULL);
 	HTDoneWithIcon ();

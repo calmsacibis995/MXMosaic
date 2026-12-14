@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C)2009, 2010 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -78,67 +80,6 @@ typedef struct link_rec {
 	char *href;
 	char *role;
 } LinkInfo;
-
-/*
- * Public functions
- */
-#ifdef _NO_PROTO
-extern char *HTMLGetText ();
-extern char *HTMLGetTextAndSelection ();
-extern char **HTMLGetHRefs ();
-extern char **HTMLGetImageSrcs ();
-extern void *HTMLGetWidgetInfo ();
-extern void HTMLFreeWidgetInfo ();
-extern void HTMLFreeImageInfo ();
-extern LinkInfo *HTMLGetLinks ();
-extern int HTMLPositionToId ();
-extern int HTMLIdToPosition ();
-extern int HTMLAnchorToPosition ();
-extern int HTMLAnchorToId ();
-extern void HTMLGotoId ();
-extern void HTMLRetestAnchors ();
-extern void HTMLClearSelection ();
-extern void HTMLSetSelection ();
-extern void HTMLSetText ();
-extern void HTMLSetAppInsensitive();
-extern int HTMLSearchText ();
-extern int HTMLSearchNews();
-extern void HTMLSetAppSensitive();
-extern void HTMLTraverseTabGroups();
-extern void HTMLDrawBackgroundImage();
-extern void HTMLSetFocusPolicy();
-#else
-extern char *HTMLGetText (Widget w, int pretty, char *url, char *time_str);
-extern char *HTMLGetTextAndSelection (Widget w, char **startp, char **endp,
-					char **insertp);
-extern char **HTMLGetHRefs (Widget w, int *num_hrefs);
-extern char **HTMLGetImageSrcs (Widget w, int *num_srcs);
-extern void *HTMLGetWidgetInfo (Widget w);
-extern void HTMLFreeWidgetInfo (void *ptr);
-extern void HTMLFreeImageInfo (Widget w);
-extern LinkInfo *HTMLGetLinks (Widget w, int *num_links);
-extern int HTMLPositionToId(Widget w, int x, int y);
-extern int HTMLIdToPosition(Widget w, int element_id, int *x, int *y);
-extern int HTMLAnchorToPosition(Widget w, char *name, int *x, int *y);
-extern int HTMLAnchorToId(Widget w, char *name);
-extern void HTMLGotoId(Widget w, int element_id, int correction);
-extern void HTMLRetestAnchors(Widget w, visitTestProc testFunc);
-extern void HTMLClearSelection (Widget w);
-extern void HTMLSetSelection (Widget w, ElementRef *start, ElementRef *end);
-extern void HTMLSetText (Widget w, char *text, char *header_text,
-			char *footer_text, int element_id,
-			char *target_anchor, void *ptr);
-extern int HTMLSearchNews(Widget w,ElementRef *m_start, ElementRef *m_end);
-extern int HTMLSearchText (Widget w, char *pattern,
-	ElementRef *m_start, ElementRef *m_end, int backward, int caseless);
-extern void HTMLSetAppInsensitive(Widget hw);
-extern void HTMLSetAppSensitive(Widget hw);
-extern void HTMLTraverseTabGroups();
-extern void HTMLDrawBackgroundImage(Widget w, int x, int y, int width,
-				    int height);
-extern void HTMLSetFocusPolicy(Widget w, int to);
-#endif /* _NO_PROTO */
-
 
 /*
  * Public Structures
@@ -259,7 +200,7 @@ typedef struct table_field {
         int colWidth;           /* uniform width for all element in this col*/
         int rowHeight;          /* uniform hieght for all element in the row*/
 	Boolean	header;		/* is this field created with <TH> or <TD> */
-
+	
 	/* contents */
 	FieldType	type;
 	char		*text;
@@ -327,6 +268,7 @@ typedef ImageInfo *(*resolveImageProc)();
 #define ALIGN_LEFT	3
 #define ALIGN_CENTER	4
 #define ALIGN_RIGHT	5
+#define ALIGN_HORIZ_ANY	6	/* i.e., not specified */
 
 
 struct ele_rec {
@@ -336,12 +278,15 @@ struct ele_rec {
 	TableInfo *table_data;
 	XFontStruct *font;
 	int alignment;
+	int h_alignment; /* ck */
 	Boolean internal;
 	Boolean selected;
+	Boolean bad_mojo; /* ck - used to mark bad elements */
 	int indent_level;
 	int start_pos, end_pos;
 	int x, y;
 	int bwidth;
+	int x_offset; /* ck */
 	int y_offset;
 	int width;
 	int line_number;
@@ -376,6 +321,8 @@ struct delay_rec {
  * defines and structures used for the HTML parser, and the
  * parsed object list.
  */
+
+/* ADD NEW HTML TAGS HERE! -- CK */
 
 /* Mark types */
 #define	M_UNKNOWN	-1
@@ -429,9 +376,9 @@ struct delay_rec {
 #define M_TABLE_HEADER	47
 #define M_TABLE_ROW	48
 #define M_TABLE_DATA	49
-#define M_SUP           50
-#define M_SUB           51
-#define M_FIGURE        52
+#define M_SUP           50  
+#define M_SUB           51 
+#define M_FIGURE        52 
 #define M_COMMENT       53
 #define M_DOC_HEAD      54 /* amb 2 */
 #define M_UNDERLINED    55 /* amb 2 */
@@ -439,9 +386,12 @@ struct delay_rec {
 #define M_FRAME		57
 #define M_MAP		58 /* swp - client side ismap */
 #define M_AREA		59 /* swp - client side ismap */
-#define M_CENTER	60
-#define M_SCRIPT        61
-#define M_STYLE         62
+/* ck */
+#define M_SCRIPT	60
+#define M_STYLESHEET	61
+#define M_OPTIONAL	62
+#define M_CENTER	63
+#define M_TPARAGRAPH	64 /* special <td> marker */
 
 /* syntax of Mark types */
 #define	MT_TITLE	"title"
@@ -502,11 +452,12 @@ struct delay_rec {
 #define MT_FRAME	"frame"
 #define MT_MAP		"map" /* swp - client side ismap */
 #define MT_AREA		"area" /* swp - client side ismap */
+/* ck */
+#define MT_SCRIPT	"script"
+#define MT_STYLESHEET	"style"
+#define MT_DIV		"div"
+#define MT_SPATIAL	"spatial"
 #define MT_CENTER	"center"
-
-/* tags from THE FUTURE! we will ignore their contents. */
-#define MT_SCRIPT       "script"
-#define MT_STYLE        "style"
 
 /* anchor tags */
 #define	AT_NAME		"name"
@@ -514,6 +465,8 @@ struct delay_rec {
 #define	AT_SUBJECT	"subject"
 #define	AT_TITLE	"title"
 
+/* alignment tags */
+#define AL_ALIGN	"align"
 
 struct mark_up {
 	int type;
@@ -637,24 +590,72 @@ struct mark_up {
 typedef struct _HTMLClassRec *HTMLWidgetClass;
 typedef struct _HTMLRec      *HTMLWidget;
 
-/*
- * Functions shared between the HTML widget's source files.  They are
- * declared here so every module sees a real prototype instead of relying
- * on an implicit declaration.
- */
-extern int caseless_equal(char *str1, char *str2);
-extern void clean_text(char *txt);
-extern int NoBodyImages(HTMLWidget w);
-extern int hw_do_bg(HTMLWidget w, char *bgname);
-extern int hw_do_color(HTMLWidget w, char *att, char *cname);
-extern Pixmap InfoToImage(HTMLWidget w, ImageInfo *img_info, int clip);
-extern int IsIsMapForm(HTMLWidget w, char *href);
-extern void BulletRefresh(HTMLWidget w, struct ele_rec *eptr);
-extern void GetMailtoKludgeInfo(char **url, char **subject);
-extern int HTMLLastId(Widget w);
-extern void FreeObjList(struct mark_up *list);
-
 extern WidgetClass htmlWidgetClass;
+
+/*
+ * Public functions
+ */
+#ifdef _NO_PROTO
+extern char *HTMLGetText ();
+extern char *HTMLGetTextAndSelection ();
+extern char **HTMLGetHRefs ();
+extern char **HTMLGetImageSrcs ();
+extern void *HTMLGetWidgetInfo ();
+extern void HTMLFreeWidgetInfo ();
+extern void HTMLFreeImageInfo ();
+extern LinkInfo *HTMLGetLinks ();
+extern int HTMLPositionToId ();
+extern int HTMLIdToPosition ();
+extern int HTMLAnchorToPosition ();
+extern int HTMLAnchorToId ();
+extern int HTMLLastId ();
+extern void HTMLGotoId ();
+extern void HTMLRetestAnchors ();
+extern void HTMLClearSelection ();
+extern void HTMLSetSelection ();
+extern void HTMLSetText ();
+extern void HTMLSetAppInsensitive();
+extern int HTMLSearchText ();
+extern int HTMLSearchNews();
+extern void HTMLSetAppSensitive();
+extern void HTMLTraverseTabGroups();
+extern void HTMLDrawBackgroundImage();
+extern void HTMLSetFocusPolicy();
+#else
+extern char *HTMLGetText (Widget w, int pretty, char *url, char *time_str);
+extern char *HTMLGetTextAndSelection (Widget w, char **startp, char **endp,
+					char **insertp);
+extern char **HTMLGetHRefs (Widget w, int *num_hrefs);
+extern char **HTMLGetImageSrcs (Widget w, int *num_srcs);
+extern void *HTMLGetWidgetInfo (Widget w);
+extern void HTMLFreeWidgetInfo (void *ptr);
+extern void HTMLFreeImageInfo (Widget w);
+extern LinkInfo *HTMLGetLinks (Widget w, int *num_links);
+extern int HTMLPositionToId(Widget w, int x, int y);
+extern int HTMLIdToPosition(Widget w, int element_id, int *x, int *y);
+extern int HTMLAnchorToPosition(Widget w, char *name, int *x, int *y);
+extern int HTMLAnchorToId(Widget w, char *name);
+extern int HTMLLastId(Widget w);
+extern void HTMLGotoId(Widget w, int element_id, int correction);
+extern void HTMLRetestAnchors(Widget w, visitTestProc testFunc);
+extern void HTMLClearSelection (Widget w);
+extern void HTMLSetSelection (Widget w, ElementRef *start, ElementRef *end);
+extern void HTMLSetText (Widget w, char *text, char *header_text,
+			char *footer_text, int element_id,
+			char *target_anchor, void *ptr);
+extern int HTMLSearchNews(Widget w,ElementRef *m_start, ElementRef *m_end);
+extern int HTMLSearchText (Widget w, char *pattern,
+	ElementRef *m_start, ElementRef *m_end, int backward, int caseless);
+extern void HTMLSetAppInsensitive(Widget hw);
+extern void HTMLSetAppSensitive(Widget hw);
+extern void HTMLTraverseTabGroups();
+extern void HTMLDrawBackgroundImage(Widget w, int x, int y, int width, 
+				    int height);
+extern void HTMLSetFocusPolicy(Widget w, int to);
+extern void HandleAClick(HTMLWidget hw, struct ele_rec *eptr, XEvent *event);
+extern int HTMLLoadNextDelayedImage(HTMLWidget hw);
+#endif /* _NO_PROTO */
+
 
 
 #endif /* HTMLW_HTML_H */

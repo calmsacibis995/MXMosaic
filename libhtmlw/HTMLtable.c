@@ -19,6 +19,8 @@
 #define FONTHEIGHT(font) (font->max_bounds.ascent + font->max_bounds.descent)
 
 extern char *ParseMarkTag();
+extern void clean_text();
+extern int caseless_equal();
 
 #ifndef DISABLE_TRACE
 extern int htmlwTrace;
@@ -1082,7 +1084,7 @@ int lineHeight;
 int baseLine;
 int yy;
 
-	if (field->type == F_NONE) { /* nothing to display in field */
+		if (field->type == F_NONE) { /* nothing to display in field */
 		return;
 		}
 
@@ -1153,6 +1155,7 @@ int yy;
 			   CapNotLast,
 			   JoinMiter);
 
+return;
 } /* TableDisplayField() */
 
 

@@ -1,12 +1,14 @@
-#ifndef _KCMS_H_
-#define _KCMS_H_
-
-extern int KCMS_Enabled, KCMS_Return_Format;
+#ifdef _KCMS_
+int KCMS_Enabled;
+int KCMS_Return_Format;
+#else
+extern int KCMS_Enabled;
+extern int KCMS_Return_Format;
+#endif
 
 #define JPEG 0
 #define JYCC 1
 #define GIF 2
 
-extern void CheckKCMS(void);
 
-#endif
+void CheckKCMS(void);

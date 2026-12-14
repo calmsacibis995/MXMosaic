@@ -8,6 +8,28 @@ MXMosaic (Multimedia eXtended Mosaic) is a fork of NCSA Mosaic 2.7
 developed at the [National Center for Supercomputing Applications (NCSA)](https://www.ncsa.illinois.edu/)
 at the University of Illinois (1993–1997). This fork improves upon the original Mosaic by fixing bugs, and improving compatibility with modern systems, while maintaining its existing functionality and user interface. Packages for modern Debian/Ubuntu systems are also available.
 
+This tree now includes a full 3-way merge of Mosaic-CK 2.7ck13
+(`http://www.floodgap.com/retrotech/machten/mosaic/`, Cameron Kaiser) into
+MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
+2.7b9/macOS work are preserved. The application version string now reports
+`2.7ck13` (from `src/MOSAIC_VERSION.h`).
+
+### Mosaic-CK merge notes
+
+- Default renderer: Mosaic-CK's alternative renderer is enabled by default.
+- Classic renderer: available at runtime via **Options → Use Classic Renderer**
+  (resource: `*classicRenderer`, default `False`).
+- CK features retained in the merged source include UTF-8/Windows-1252 entity
+  handling, alignment/`<notables>`/table/rendering improvements, progressive
+  rendering, script/style handling, Gopher/news/security fixes, and saved
+  preferences under `~/.mosaic/`.
+- CK-only sources/assets imported include `libwww2/HTTPScurl.c/.h` (HTTPS via
+  external `curl`, not wired into the default build), `libhtmlw/HTMLutf8.h`,
+  `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
+- macOS build compatibility was restored after the merge by fixing
+  clang/implicit-declaration issues in affected CK-imported modules while
+  keeping CK behavior.
+
 Many thanks to [Sean MacLennan and Alan Wylie](https://web.archive.org/web/20120915154245/seanm.ca/mosaic/)
 for the original porting work, and to Marc Andreessen, Eric Bina and the
 rest of the NCSA team for kicking things off.

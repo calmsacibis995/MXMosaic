@@ -34,7 +34,7 @@ struct _HTStructured
 */
 PRIVATE int s;                                  /* Socket for FingerHost */
 
-extern int GetMailtoKludgeInfo();
+extern void GetMailtoKludgeInfo(char **url, char **subject);
 
 
 /*	Initialisation for this module

@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C) 2010 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -53,9 +55,10 @@
  ****************************************************************************/
 #include "../config.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+#include <stdlib.h>
 #include "proxy.h"
+extern FILE *rfopen(char *path, char *mode);
 
 #define BUFLEN 256
 #define BLANKS " \t\n"
@@ -69,11 +72,11 @@ ReadProxies(char *filename)
 {
 	FILE *fp;
 	char buf[BUFLEN], *psb;
-	struct Proxy *head, *cur, *p;
-	struct ProxyDomain *pCurList;
+	struct Proxy *head, *cur, *next, *p;
+	struct ProxyDomain *pCurList, *pNewDomain;
 	extern void FreeProxy();
-
-	if ((fp = fopen(filename,"r")) == NULL)
+		
+	if ((fp = rfopen(filename,"r")) == NULL)
 		return NULL;
 
 	head = NULL;
@@ -87,7 +90,7 @@ ReadProxies(char *filename)
 	while (fgets(buf, BUFLEN, fp) != 0) {
 
 		p = (struct Proxy *)calloc(1,sizeof(struct Proxy));
-
+		
 		p->next = NULL;
 		p->prev = NULL;
 
@@ -180,10 +183,10 @@ ReadNoProxies(char *filename)
 {
 	FILE *fp;
 	char buf[BUFLEN], *psb;
-	struct Proxy *head, *cur, *p;
+	struct Proxy *head, *cur, *next, *p;
 	extern void FreeProxy();
-
-	if ((fp = fopen(filename,"r")) == NULL)
+		
+	if ((fp = rfopen(filename,"r")) == NULL)
 		return NULL;
 
 	head = NULL;
@@ -197,7 +200,7 @@ ReadNoProxies(char *filename)
 	while (fgets(buf, BUFLEN, fp) != 0) {
 
 		p = (struct Proxy *)calloc(1, sizeof(struct Proxy));
-
+		
 		p->next = NULL;
 		p->prev = NULL;
 

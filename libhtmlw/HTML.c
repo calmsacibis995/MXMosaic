@@ -1,3 +1,5 @@
+/* Changes for Mosaic-CK (C)2009,2010 Cameron Kaiser */
+
 /****************************************************************************
  * NCSA Mosaic for the X Window System                                      *
  * Software Development Group                                               *
@@ -112,7 +114,7 @@ extern void MapWidgets();
 extern int SwapElements();
 extern int ElementLessThan();
 extern int IsDelayedHRef();
-
+extern int IsIsMapForm();
 extern int AnchoredHeight();
 extern char *ParseMarkTag();
 extern char *ParseTextToString();
@@ -126,6 +128,9 @@ extern struct ref_rec *AddHRef();
 extern void FreeDelayedImages();
 extern struct delay_rec *AddDelayedImage();
 extern ImageInfo *NoImageData();
+extern int NoBodyImages();
+extern Pixmap InfoToImage();
+extern void BulletRefresh();
 extern void ImageSubmitForm();
 extern void traversal_back();  /* these are in HTMLwidgets.c */
 extern void traversal_forward();
@@ -153,11 +158,13 @@ static void             Redisplay() ;
 static void             Resize() ;
 static Boolean          SetValues() ;
 static XtGeometryResult	GeometryManager() ;
+static void		RecolorInternalHRefs() ;
 static Dimension	VbarWidth();
 static Dimension	HbarHeight();
 static void		ViewRedisplay();
 void		ViewClearAndRefresh();
 static void		CallLinkCallbacks();
+void HandleAClick();
 
 #else /* _NO_PROTO */
 
@@ -174,12 +181,15 @@ static Boolean          SetValues(HTMLWidget current, HTMLWidget request,
 				HTMLWidget new);
 static XtGeometryResult GeometryManager(Widget w, XtWidgetGeometry *request,
 				XtWidgetGeometry *reply);
+static void		RecolorInternalHRefs(HTMLWidget hw, char *href);
 static Dimension        VbarWidth(HTMLWidget hw);
 static Dimension        HbarHeight(HTMLWidget hw);
-static void		ViewRedisplay(HTMLWidget hw, int x, int y,
+/* static */
+void		ViewRedisplay(HTMLWidget hw, int x, int y,
 				int width, int height);
 void             ViewClearAndRefresh(HTMLWidget hw);
 static void             CallLinkCallbacks(HTMLWidget hw);
+void HandleAClick(HTMLWidget hw, struct ele_rec *eptr, XEvent *event);
 #endif /* _NO_PROTO */
 
 
@@ -191,6 +201,10 @@ int htmlwTrace;
 
 /* for selective image loading */
 extern Boolean currently_delaying_images;
+
+/* for progressive rendering */
+extern Boolean progressive_rendering;
+int prog_widget_disable;
 
 /*
  * Default translations
@@ -349,7 +363,7 @@ static XtResource resources[] =
 	{	WbNtitleText,
 		WbCTitleText, XtRString, sizeof (char *),
 		XtOffset (HTMLWidget, html.title),
-		XtRString, (char *) NULL
+		XtRString, (char *) NULL	
 },
 
 /*
@@ -487,139 +501,140 @@ static XtResource resources[] =
 	{	XtNfont,
 		XtCFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+/* 14 */
+		XtRString, "-adobe-times-medium-r-normal-*-25-*-*-*-*-*-*-*"
 	},
 
 	{	WbNitalicFont,
 		WbCItalicFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.italic_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNboldFont,
 		WbCBoldFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.bold_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNmeterFont,
 		WbCMeterFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.meter_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNtoolbarFont,
 		WbCToolbarFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.toolbar_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-12-*-*-*-*-*-iso8859-1"
 	},
 
 	{	WbNfixedFont,
 		WbCFixedFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.fixed_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNfixedboldFont,
 		WbCFixedboldFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.fixedbold_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNfixeditalicFont,
 		WbCFixeditalicFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.fixeditalic_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader1Font,
 		WbCHeader1Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header1_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-24-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader2Font,
 		WbCHeader2Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header2_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-18-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader3Font,
 		WbCHeader3Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header3_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-17-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader4Font,
 		WbCHeader4Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header4_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader5Font,
 		WbCHeader5Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header5_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-12-*-*-*-*-*-*-*"
 	},
 
 	{	WbNheader6Font,
 		WbCHeader6Font, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.header6_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-bold-r-normal-*-10-*-*-*-*-*-*-*"
 	},
 
 	{	WbNaddressFont,
 		WbCAddressFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.address_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-times-medium-i-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNplainFont,
 		WbCPlainFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.plain_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-medium-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNplainboldFont,
 		WbCPlainboldFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.plainbold_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-bold-r-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNplainitalicFont,
 		WbCPlainitalicFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.plainitalic_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-medium-o-normal-*-14-*-*-*-*-*-*-*"
 	},
 
 	{	WbNlistingFont,
 		WbCListingFont, XtRFontStruct, sizeof (XFontStruct *),
 		XtOffset (HTMLWidget, html.listing_font),
-		XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+		XtRString, "-adobe-courier-medium-r-normal-*-12-*-*-*-*-*-*-*"
 	},
 /* amb */
         {       WbNsupSubFont,
                 WbCSupSubFont, XtRFontStruct, sizeof (XFontStruct *),
                 XtOffset (HTMLWidget, html.supsub_font),
-                XtRString, "-*-unifont-*-*-*-*-17-*-*-*-*-*-iso10646-*"
+                XtRString, "-adobe-courier-medium-r-normal-*-10-*-*-*-*-*-*-*"
         },
 /* end amb */
         {       WbNpreviouslyVisitedTestFunction,
-                WbCPreviouslyVisitedTestFunction, XtRPointer,
+                WbCPreviouslyVisitedTestFunction, XtRPointer, 
                 sizeof (XtPointer),
                 XtOffset (HTMLWidget, html.previously_visited_test),
                 XtRImmediate, (caddr_t) NULL
         },
-
+                  
         {       WbNresolveImageFunction,
-                WbCResolveImageFunction, XtRPointer,
+                WbCResolveImageFunction, XtRPointer, 
                 sizeof (XtPointer),
                 XtOffset (HTMLWidget, html.resolveImage),
                 XtRImmediate, (caddr_t) NULL
         },
-
+                  
         {       WbNresolveDelayedImage,
-                WbCResolveDelayedImage, XtRPointer,
+                WbCResolveDelayedImage, XtRPointer, 
                 sizeof (XtPointer),
                 XtOffset (HTMLWidget, html.resolveDelayedImage),
                 XtRImmediate, (caddr_t) NULL
@@ -627,12 +642,12 @@ static XtResource resources[] =
 
         {
                 WbNpointerMotionCallback,
-                WbCPointerMotionCallback, XtRPointer,
+                WbCPointerMotionCallback, XtRPointer, 
                 sizeof (XtPointer),
                 XtOffset (HTMLWidget, html.pointer_motion_callback),
                 XtRImmediate, (caddr_t) NULL
         },
-
+                    
 };
 
 
@@ -686,12 +701,12 @@ HTMLClassRec htmlClassRec = {
    },
 
    {		/* constraint_class fields */
-      NULL,					/* resource list        */
-      0,					/* num resources        */
-      0,					/* constraint size      */
-      NULL,					/* init proc            */
-      NULL,					/* destroy proc         */
-      NULL,					/* set values proc      */
+      NULL,					/* resource list        */   
+      0,					/* num resources        */   
+      0,					/* constraint size      */   
+      NULL,					/* init proc            */   
+      NULL,					/* destroy proc         */   
+      NULL,					/* set values proc      */   
       NULL,                                     /* extension            */
    },
 
@@ -703,13 +718,13 @@ HTMLClassRec htmlClassRec = {
       NULL,					/* syn_cont_resources     */
       0,					/* num_syn_cont_resources */
       XmInheritParentProcess,                   /* parent_process         */
-      NULL,					/* extension 	          */
+      NULL,					/* extension 	          */    
    },
 #endif /* MOTIF */
 
-   {		/* html_class fields */
+   {		/* html_class fields */     
       0						/* none			  */
-   }
+   }	
 };
 
 
@@ -722,7 +737,7 @@ extern int hacked_y;
 WidgetClass htmlWidgetClass = (WidgetClass)&htmlClassRec;
 
 static Cursor in_anchor_cursor = (Cursor)NULL;
-static char *mailToKludgeSubject = NULL;
+static char *mailToKludgeSubject = NULL; 
 static char *mailToKludgeURL = NULL;
 
 char *cattrs[]={"text","bgcolor","alink","vlink","link",NULL};
@@ -745,6 +760,8 @@ HTMLWidget hw = (HTMLWidget) w;
 int InitBody(Widget w) {
 
 HTMLWidget hw = (HTMLWidget) w;
+unsigned long valuemask;
+XGCValues values;
 
 	hw->html.bg_image=0;
 	hw->html.bgmap_SAVE=None;
@@ -760,7 +777,7 @@ HTMLWidget hw = (HTMLWidget) w;
 	return 0;
 }
 
-int NoBodyImages(HTMLWidget w) {
+int NoBodyImages(Widget w) {
 
 HTMLWidget hw = (HTMLWidget) w;
 
@@ -773,16 +790,20 @@ HTMLWidget hw = (HTMLWidget) w;
 
 
 int
-hw_do_bg(HTMLWidget w, char *bgname) {
+hw_do_bg(Widget w, char *bgname) {
 
 ImageInfo *pic_data;
 HTMLWidget hw=(HTMLWidget) w;
+unsigned long valuemask;
+XGCValues values;
 
 	if (!bgname || !*bgname || !(hw->html.drawGC)) {
 		return 0;
 	}
 
 	if (hw->html.delay_images==True || currently_delaying_images==1) {
+			/* In progressive rendering mode, we DO load the
+				background image. */
 		pic_data = (*(resolveImageProc)(hw->html.resolveImage)
 			    )(hw, bgname, 1, NULL, NULL);
 		if (pic_data!=NULL) { /*it was cached*/
@@ -828,7 +849,7 @@ HTMLWidget hw=(HTMLWidget) w;
 
 
 int
-hw_do_color(HTMLWidget w, char *att, char *cname)
+hw_do_color(Widget w, char *att, char *cname)
 {
     int r,g,b;
     XColor ecol,col;
@@ -836,17 +857,17 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
     XmColorProc calc;
     Colormap cmap;
     HTMLWidget hw = (HTMLWidget) w;
-    char *val;
+    char *p,*val,*ptr;
     char t[3];
     int allocated=0;
     int i;
 
     if (!att || !*att || !cname || !*cname) {
-        return -1;
+        return 0;
     }
 
     cmap = hw->core.colormap;
-
+    
     val=cname;
     if (*val!='#') {
         if (XAllocNamedColor(XtDisplay(w),cmap,cname,&col,&ecol)) {
@@ -857,14 +878,14 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
     if(!allocated){
         if(*val=='#') val++;
         if (!*val) {
-            return -1;
+            return 0;
         }
 
         if (strlen(val)>=6) {
 	    /* Must be valid hex */
 	    for (i=0; i<6; i++) {
 		if (!strchr("0123456789AaBbCcDdEeFf",val[i])) {
-		    return -1;
+		    return 0;
 		}
 	    }
 
@@ -878,22 +899,22 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
             t[0]=val[4];
             t[1]=val[5];
             sscanf(t,"%x",&b);
-
+            
             col.red = ((unsigned) r) << 8;
             col.green = ((unsigned) g) << 8;
             col.blue = ((unsigned) b) << 8;
             col.flags = DoRed | DoGreen | DoBlue;
-
+            
             if (!XAllocColor(XtDisplay(w),cmap,&col)) {
-                return -1;
+                return 0;
             }
         } else {
-            return -1;
+            return 0;
         }
-
+        
     }
 
-
+    
     if (!my_strcasecmp(att,"text")) {
         hw->manager.foreground = col.pixel;
     }
@@ -901,11 +922,11 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
             /* calculate shadow colors */
         calc = XmGetColorCalculation();
         calc(&col, &fg, &sel, &ts, &bs);
-        if (XAllocColor(XtDisplay(w),cmap,&ts))
+        if (XAllocColor(XtDisplay(w),cmap,&ts)) 
             hw->manager.top_shadow_color = ts.pixel;
-        if (XAllocColor(XtDisplay(w),cmap,&bs))
+        if (XAllocColor(XtDisplay(w),cmap,&bs)) 
             hw->manager.bottom_shadow_color = bs.pixel;
-
+        
         hw->core.background_pixel = col.pixel;
         hw->html.view->core.background_pixel = col.pixel ;
         hw->html.activeAnchor_bg = col.pixel;
@@ -919,8 +940,8 @@ hw_do_color(HTMLWidget w, char *att, char *cname)
     if (!my_strcasecmp(att,"alink")) {
         hw->html.activeAnchor_fg = col.pixel;
     }
-
-    return -1;
+    
+    return 0;
 }
 
 void
@@ -961,7 +982,7 @@ XGCValues values;
 #define MAX_Y_EXP_DIFF 10 /*pixels between exposes to make one expose area*/
 
 /*
- * Process an expose event in the View (or drawing area).  This
+ * Process an expose event in the View (or drawing area).  This 
  * Can be a regular expose event, or perhaps a GraphicsExpose Event.
  */
 static void
@@ -1110,7 +1131,7 @@ goto single_expose;
 				x1 = nx + nwidth;
 				changed=1;
 			}
-
+		
 			if (y1 < (ny + nheight)) {
 				y1 = ny + nheight;
 				changed=1;
@@ -1128,6 +1149,8 @@ goto single_expose;
 
         }
 
+single_expose:
+
 #ifndef DISABLE_TRACE
 	if (htmlwTrace) {
 		DebugHook(x, y, width, height);
@@ -1143,6 +1166,7 @@ void ResetWidgetsOnResize(hw)
 	HTMLWidget hw;
 {
 	WidgetInfo *wptr;
+	int xval, yval;
 
 	wptr = hw->html.widget_list;
 	while (wptr != NULL)
@@ -1197,7 +1221,7 @@ ScrollWidgets(hw)
 			     ((y+wptr->height)>0 &&
 			      (y+wptr->height)<=hw->html.view_height)) &&
 			    ((x>0 &&
-			      x<=hw->html.view_width) ||
+			      x<=hw->html.view_width) || 
 			     ((x+wptr->width)>0 &&
 			      (x+wptr->width)<=hw->html.view_width))) {
 				wptr->seeable=1;
@@ -1278,7 +1302,7 @@ ScrollToPos(w, hw, value)
 		if (value > hw->html.scroll_y)
 		{
 			int dy;
-
+	    
 			dy = value - hw->html.scroll_y;
 			if (dy > hw->html.view_height)
 			{
@@ -1321,7 +1345,7 @@ ScrollToPos(w, hw, value)
 		else if (value < hw->html.scroll_y)
 		{
 			int dy;
-
+	    
 			dy = hw->html.scroll_y - value;
 			if (dy > hw->html.view_height)
 			{
@@ -1354,7 +1378,7 @@ ScrollToPos(w, hw, value)
 				ViewRedisplay(hw,
 					      0, 0,
 					      hw->html.view_width, dy);
-
+				
 			}
 		}
 	}
@@ -1371,7 +1395,7 @@ ScrollToPos(w, hw, value)
 		if (value > hw->html.scroll_x)
 		{
 			int dx;
-
+	    
 			dx = value - hw->html.scroll_x;
 			if (dx > hw->html.view_width)
 			{
@@ -1414,7 +1438,7 @@ ScrollToPos(w, hw, value)
 		else if (value < hw->html.scroll_x)
 		{
 			int dx;
-
+	    
 			dx = hw->html.scroll_x - value;
 			if (dx > hw->html.view_width)
 			{
@@ -1480,7 +1504,7 @@ ScrollMove(w, client_data, call_data)
 
 	ScrollToPos(w, (HTMLWidget)client_data, sc->value);
 #else
-	float scrollDir = (int)(long)call_data < 0 ? -0.3 : 0.3;
+	float scrollDir = (int)call_data < 0 ? -0.3 : 0.3;
 	HTMLWidget hw = (HTMLWidget)client_data;
 	int value;
 	Dimension totalLength, currentLength;
@@ -1491,7 +1515,7 @@ ScrollMove(w, client_data, call_data)
 		currentLength = hw->html.view_height;
 		value = hw->html.scroll_y + scrollDir * currentLength;
 	}
-	else
+	else 
 	{
 		totalLength = hw->html.doc_width;
 		currentLength = hw->html.view_width;
@@ -1500,7 +1524,7 @@ ScrollMove(w, client_data, call_data)
 
 	if (value > (int)totalLength) value = totalLength;
 	if (value < 0) value = 0;
-
+  
 	setScrollBar(w, value, totalLength, currentLength);
 	ScrollToPos(w, hw, value);
 #endif
@@ -1515,14 +1539,14 @@ JumpMove(w, client_data, call_data)
 	caddr_t call_data;
 {
 	HTMLWidget hw = (HTMLWidget)client_data;
-	int value = (int)(*(float *)call_data *
-			(w == hw->html.vbar ?
-			hw->html.doc_height :
+	int value = (int)(*(float *)call_data * 
+			(w == hw->html.vbar ?  
+			hw->html.doc_height : 
 			hw->html.doc_width));
 	ScrollToPos(w, hw, value);
 }
 #endif
-
+  
 
 /*
  * Create the horizontal and vertical scroll bars.
@@ -1551,10 +1575,10 @@ CreateScrollbars(
 		XtSetArg(arg[argcnt], XxNwidth, 10); argcnt++;
 		XtSetArg(arg[argcnt], XxNheight, 10); argcnt++;
 		hw->html.view = XtCreateWidget("View",
-#ifdef MOTIF
+#ifdef MOTIF		
 			xmDrawingAreaWidgetClass,
 #else
-			drawingAreaWidgetClass,
+			drawingAreaWidgetClass, 
 #endif
 			(Widget)hw, arg, argcnt);
 		XtManageChild(hw->html.view);
@@ -1735,7 +1759,7 @@ ConfigScrollBars(
 	 */
 #ifdef MOTIF
        	vx = hw->manager.shadow_thickness;
-	vy = hw->manager.shadow_thickness;
+	vy = hw->manager.shadow_thickness; 
 #else
 	vx = vy = 0;
 #endif
@@ -1748,7 +1772,7 @@ ConfigScrollBars(
 	  vy += HbarHeight(hw);
 	}
 	XtMoveWidget(hw->html.view, vx, vy);
-	XtResizeWidget(hw->html.view, hw->html.view_width,
+	XtResizeWidget(hw->html.view, hw->html.view_width, 
 		       hw->html.view_height,
 		       hw->html.view->core.border_width);
 	/*
@@ -1764,7 +1788,7 @@ ConfigScrollBars(
 		 * the viewing area
 		 */
 		XtResizeWidget(hw->html.vbar, hw->html.vbar->core.width,
-		    hw->html.view_height + (2 *
+		    hw->html.view_height + (2 * 
 #ifdef MOTIF
 					    hw->manager.shadow_thickness
 #else
@@ -1786,16 +1810,16 @@ ConfigScrollBars(
 		{
 #ifndef DISABLE_TRACE
 			if (htmlwTrace) {
-				fprintf (stderr, "view_height %d, doc_height %d\n",
+				fprintf (stderr, "view_height %d, doc_height %d\n", 
 					 hw->html.view_height, hw->html.doc_height);
 			}
 #endif
 #ifdef NOT_RIGHT
                         /* Eric -- your previous equation wasn't doing it.
                            This isn't either... */
-			ss =
+			ss = 
                           (int)((float)hw->html.view_height *
-                                ((float)hw->html.view_height /
+                                ((float)hw->html.view_height / 
                                  (float)(hw->html.doc_height - (int)hw->html.view_height)));
 			if (ss > hw->html.view_height)
 			{
@@ -1862,14 +1886,14 @@ ConfigScrollBars(
 		XtSetArg(arg[argcnt], XmNvalue, hw->html.scroll_y); argcnt++;
 		XtSetArg(arg[argcnt], XmNsliderSize, ss); argcnt++;
                 XtSetArg(arg[argcnt], XmNincrement, DEFAULT_INCREMENT); argcnt++;
-                XtSetArg(arg[argcnt], XmNpageIncrement,
-                         hw->html.view_height > DEFAULT_INCREMENT ?
+                XtSetArg(arg[argcnt], XmNpageIncrement, 
+                         hw->html.view_height > DEFAULT_INCREMENT ? 
                            hw->html.view_height - DEFAULT_INCREMENT : 1); argcnt++;
 		XtSetValues(hw->html.vbar, arg, argcnt);
 #else
-		setScrollBar(hw->html.vbar,
+		setScrollBar(hw->html.vbar, 
 			     hw->html.scroll_y,
-			     hw->html.doc_height,
+			     hw->html.doc_height, 
 			     hw->html.view_height);
 #endif /* MOTIF */
 
@@ -1977,14 +2001,14 @@ ConfigScrollBars(
 		XtSetArg(arg[argcnt], XmNvalue, hw->html.scroll_x); argcnt++;
 		XtSetArg(arg[argcnt], XmNsliderSize, ss); argcnt++;
                 XtSetArg(arg[argcnt], XmNincrement, DEFAULT_INCREMENT); argcnt++;
-                XtSetArg(arg[argcnt], XmNpageIncrement,
-                         hw->html.view_width > DEFAULT_INCREMENT ?
+                XtSetArg(arg[argcnt], XmNpageIncrement, 
+                         hw->html.view_width > DEFAULT_INCREMENT ? 
                          hw->html.view_width - DEFAULT_INCREMENT : 1); argcnt++;
 		XtSetValues(hw->html.hbar, arg, argcnt);
 #else
-		setScrollBar(hw->html.hbar,
+		setScrollBar(hw->html.hbar, 	
 			     hw->html.scroll_x,
-			     hw->html.doc_width,
+			     hw->html.doc_width, 
 			     hw->html.view_width);
 #endif /* MOTIF */
 	}
@@ -2004,7 +2028,8 @@ ConfigScrollBars(
  * May be called because of a changed document, or because of a changed
  * window size.
  */
-static void
+static /* DO NOT CALL THIS OUTSIDE! */
+void
 #ifdef _NO_PROTO
 ReformatWindow (hw)
             HTMLWidget hw ;
@@ -2033,7 +2058,7 @@ ReformatWindow(
 	if (hw->core.width <= swidth)
 	{
 		hw->core.width = swidth + 10;
-	}
+	} 
 	new_width = hw->core.width - swidth - (2 * st);
 	temp = FormatAll(hw, &new_width);
 
@@ -2223,19 +2248,19 @@ Initialize(
 	if (new->core.width == 0)
 	{
 		new->core.width = new->html.margin_width << 1 ;
-	}
+	} 
 	if (new->core.width == 0)
 	{
 		new->core.width = 10 ;
-	}
+	} 
 	if (new->core.height == 0)
 	{
 		new->core.height = new->html.margin_height << 1 ;
-	}
+	} 
 	if (new->core.height == 0)
 	{
 		new->core.height = 10 ;
-	}
+	} 
 
 	/*
 	 *	Make sure the underline numbers are within bounds.
@@ -2243,22 +2268,22 @@ Initialize(
 	if (new->html.num_anchor_underlines < 0)
 	{
 		new->html.num_anchor_underlines = 0;
-	}
+	} 
 	if (new->html.num_anchor_underlines > MAX_UNDERLINES)
 	{
 		new->html.num_anchor_underlines = MAX_UNDERLINES;
-	}
+	} 
 	if (new->html.num_visitedAnchor_underlines < 0)
 	{
 		new->html.num_visitedAnchor_underlines = 0;
-	}
+	} 
 	if (new->html.num_visitedAnchor_underlines > MAX_UNDERLINES)
 	{
 		new->html.num_visitedAnchor_underlines = MAX_UNDERLINES;
-	}
+	} 
 
 	/*
-	 * Parse the raw text with the HTML parser.  And set the formatted
+	 * Parse the raw text with the HTML parser.  And set the formatted 
 	 * element list to NULL.
 	 */
 	new->html.html_objects = HTMLParse(NULL, request->html.raw_text,new);
@@ -2278,6 +2303,17 @@ Initialize(
 	 */
 	new->html.line_array = NULL;
 	new->html.line_count = 0;
+
+	/*
+	 * Make sure our <center> depth is 0. -- Cameron
+	 */
+	new->html.center_tag_depth = 0;
+
+	/*
+         * Our default paragraph alignment is default. -- Cameron
+         * Default paragraph alignment is default, by default.
+         */
+	new->html.para_h_alignment = ALIGN_HORIZ_ANY;
 
 	/*
 	 * Find the max width of a preformatted
@@ -2354,7 +2390,10 @@ DebugHook(x, y, width, height)
  * in the viewing area, and it redisplays that portion of the
  * underlying document area.
  */
-static void
+/*
+static
+*/
+void
 #ifdef _NO_PROTO
 ViewRedisplay (hw, x, y, width, height)
             HTMLWidget hw;
@@ -2369,8 +2408,8 @@ ViewRedisplay(
             int height)
 #endif
 {
-	int sy;
-	int doc_y;
+	int sx, sy;
+	int doc_x, doc_y;
 	int i, start, end, guess;
 
 	if(hw->html.bg_image) {
@@ -2384,12 +2423,17 @@ ViewRedisplay(
 	/*
 	 * Use scrollbar values to map from view space to document space.
 	 */
-	sy = 0;
+	sx = sy = 0;
 	if (hw->html.use_vbar == True)
 	{
 		sy += hw->html.scroll_y;
 	}
+	if (hw->html.use_hbar == True)
+	{
+		sx += hw->html.scroll_x;
+	}
 
+	doc_x = x + sx;
 	doc_y = y + sy;
 
 	/*
@@ -2465,7 +2509,7 @@ ViewClearAndRefresh(
 #endif
 {
     int r,b;
-
+    
 	/*
 	 * Only refresh if we have a window already.
 	 * (if we have a GC we have a window)
@@ -2484,7 +2528,7 @@ ViewClearAndRefresh(
                 hw->manager.top_shadow_color ? 0 : 1;
             hw->manager.bottom_shadow_color =
                 hw->manager.bottom_shadow_color ? 0 : 1;
-
+            
             XtVaSetValues(hw->html.view,
                           XmNbackground, hw->core.background_pixel,
                           XmNtopShadowColor, r,
@@ -2496,7 +2540,7 @@ ViewClearAndRefresh(
                           XmNtopShadowColor, r,
                           XmNbottomShadowColor, b,
                           NULL);
-
+            
             XClearArea(XtDisplay(hw), XtWindow(hw->html.view),
 			0, 0, 0, 0, False);
 		ViewRedisplay(hw, 0, 0,
@@ -2529,6 +2573,7 @@ Redisplay(
             Region region)
 #endif
 {
+	XExposeEvent *ExEvent = (XExposeEvent *)event;
 	int dx, dy;
 
 #ifdef MOTIF
@@ -2613,7 +2658,7 @@ Resize(
 	if (hw->core.width <= swidth)
 	{
 		hw->core.width = swidth + 10 ;
-	}
+	} 
 
 	if (hw->html.use_vbar == True)
 	{
@@ -3990,7 +4035,7 @@ TrackMotion(w, event, params, num_params)
           }
 
 	eptr = LocateElement(hw, x, y, &epos);
-
+        
         /* We're hitting a new anchor if eptr exists and
            eptr != cached tracked element and anchorHRef != NULL. */
 	if (eptr != NULL && eptr != hw->html.cached_tracked_ele &&
@@ -4003,7 +4048,7 @@ TrackMotion(w, event, params, num_params)
           }
         /* We're leaving an anchor if eptr exists and
            a cached ele exists and we're not entering a new anchor. */
-        else if (eptr != NULL && hw->html.cached_tracked_ele != NULL &&
+        else if (eptr != NULL && hw->html.cached_tracked_ele != NULL && 
                  eptr->anchorHRef == NULL)
           {
             LEAVING_ANCHOR (hw);
@@ -4015,13 +4060,13 @@ TrackMotion(w, event, params, num_params)
 
 
 
-/* We're adding a subject attribute to the anchor tag
+/* We're adding a subject attribute to the anchor tag 
    of course this subject attribute is dependent on that the HREF attribute
    is set to a mailto URL.  I think this is a kludge.  libwww is not set up
-   for this, so to minimize modifications, this routine exists for
+   for this, so to minimize modifications, this routine exists for 
    libwww:HTSendMaitlTo() to call to get the subject for the mailto URL.
    The static globals mailToKludgeSubject, etc are set in HTMLInput when
-   an anchor is clicked.
+   an anchor is clicked.  
 */
 void
 GetMailtoKludgeInfo(char **url, char **subject)
@@ -4051,10 +4096,9 @@ _HTMLInput(
 	String *params,		/* unused */
 	Cardinal *num_params)	/* unused */
 #endif
-{
+{   
 	HTMLWidget hw = (HTMLWidget)XtParent(w);
 	struct ele_rec *eptr;
-	WbAnchorCallbackData cbdata;
 	int epos;
 #ifdef MOTIF
 	Boolean on_gadget;
@@ -4087,6 +4131,28 @@ _HTMLInput(
 	{
 		eptr = LocateElement(hw, event->xbutton.x, event->xbutton.y,
 				&epos);
+		HandleAClick(hw, eptr, event);
+	}
+	return;
+}
+
+
+/* Act as if we clicked on something. Used by other routines. -- Cameron */
+
+void
+#ifdef _NO_PROTO
+HandleAClick(hw, eptr, event)
+HTMLWidget hw;
+struct ele_rec *eptr;
+XEvent *event;
+#else
+HandleAClick(HTMLWidget hw, struct ele_rec *eptr, XEvent *event)
+#endif
+{
+	WbAnchorCallbackData cbdata;
+
+	/* event and eptr can be null. */
+	HideWidgets(hw);
 		if (eptr != NULL)
 		{
 			if (eptr->anchorHRef != NULL)
@@ -4219,9 +4285,10 @@ _HTMLInput(
 				(eptr->anchorHRef != NULL)&&
 				(!IsDelayedHRef(hw, eptr->anchorHRef))&&
 				(!IsIsMapForm(hw, eptr->anchorHRef))&&
+				(event == NULL ||
 				(((event->xbutton.y + hw->html.scroll_y) -
 				  (eptr->y + eptr->y_offset)) >
-				  AnchoredHeight(hw)))
+				  AnchoredHeight(hw))))
 			    {
 				eptr->pic_data = (*(resolveImageProc)
 				    (hw->html.resolveDelayedImage))(hw, eptr->edata);
@@ -4267,6 +4334,7 @@ _HTMLInput(
 			    else if ((eptr->pic_data != NULL)&&
 				(eptr->pic_data->ismap)&&
 				(eptr->anchorHRef != NULL)&&
+				(event != NULL) &&
 				(IsIsMapForm(hw, eptr->anchorHRef)))
 			    {
 				int form_x, form_y;
@@ -4290,7 +4358,8 @@ _HTMLInput(
 			     	int alloced = 0;
 			     	char *buf = eptr->anchorHRef;
 				if (eptr->type == E_IMAGE && eptr->pic_data
-				        && eptr->pic_data->ismap) {
+				        && eptr->pic_data->ismap
+					&& event != NULL) {
 				    buf = (char *)
 				        malloc(strlen(eptr->anchorHRef) + 256);
 				    alloced = 1;
@@ -4322,8 +4391,7 @@ _HTMLInput(
 			mailToKludgeURL = NULL;
 			}
 		}
-	}
-
+	ScrollWidgets(hw);
 	return;
 }
 
@@ -4353,16 +4421,16 @@ _HTMLpwdInput(
      char *keySymString;
      char *star = "*";
      int length, passwdLength, i, insertPos, maxLength;
-     Boolean stringInPlace;
-
+     Boolean stringInPlace; 
+     
      if (event->type == KeyPress)
 	 {
 	 HTMLWidget hw = (HTMLWidget)XtParent(w);
 	 WidgetInfo *wptr;
 
-	 if (XtClass((Widget)hw) != htmlWidgetClass)
+	 if (XtClass((Widget)hw) != htmlWidgetClass) 
 	     return;   /* it was not for us */
-
+ 
 	/*
 	 * find the structure for this widget
 	 */
@@ -4378,7 +4446,7 @@ _HTMLpwdInput(
 
 	 passwdLength = wptr->password ? strlen(wptr->password) : 0;
 
-	 length = XLookupString((XKeyEvent *)event,
+	 length = XLookupString((XKeyEvent *)event, 
 				buffer, 50, &ks, NULL);
 	 keySymString = XKeysymToString(ks);
 	 XtVaGetValues(w,
@@ -4404,7 +4472,7 @@ _HTMLpwdInput(
 
 	 if ((!strcmp("BackSpace",keySymString))
 	     || (!strcmp("Backspace",keySymString))
-	     || (!strcmp("Delete",keySymString)) )
+	     || (!strcmp("Delete",keySymString)) ) 
 	     {
 	     insertPos --;
 
@@ -4421,7 +4489,7 @@ _HTMLpwdInput(
 		 }
 #endif
 
-		 XtCallActionProc(w,
+		 XtCallActionProc(w, 
 				  insertPos>-1 ? "delete-previous-character" :
 				  "delete-next-character",
 				  event, NULL,0);
@@ -4440,15 +4508,15 @@ _HTMLpwdInput(
 		 if (passwdLength < maxLength)
 		     {
 		     char *pwd = wptr->password =
-			 (char *)realloc(wptr->password,
+			 (char *)realloc(wptr->password, 
 				 sizeof(char)*(passwdLength+2));
 		     for (i=passwdLength+1; i>insertPos; i--)
 			 pwd[i] = pwd[i-1];
-
+		     
 		     pwd[insertPos] = buffer[0];
 		     }
 		 }
-	     else
+	     else 
 		 {
 		 if (wptr->password == NULL)
 		     wptr->password = (char *)malloc(sizeof(char)*2);
@@ -4508,19 +4576,19 @@ SetValues(
 	if (request->html.num_anchor_underlines < 0)
 	{
 		new->html.num_anchor_underlines = 0;
-	}
+	} 
 	if (request->html.num_anchor_underlines > MAX_UNDERLINES)
 	{
 		new->html.num_anchor_underlines = MAX_UNDERLINES;
-	}
+	} 
 	if (request->html.num_visitedAnchor_underlines < 0)
 	{
 		new->html.num_visitedAnchor_underlines = 0;
-	}
+	} 
 	if (request->html.num_visitedAnchor_underlines > MAX_UNDERLINES)
 	{
 		new->html.num_visitedAnchor_underlines = MAX_UNDERLINES;
-	}
+	} 
 
 	/*reformatted = 0;*/
 	if ((request->html.raw_text != current->html.raw_text)||
@@ -4593,6 +4661,8 @@ SetValues(
 		new->html.new_start_pos = 0;
 		new->html.new_end_pos = 0;
 		new->html.active_anchor = NULL;
+		new->html.center_tag_depth = 0;
+		new->html.para_h_alignment = ALIGN_HORIZ_ANY;
 	}
 	else if ((request->html.font != current->html.font)||
 	         (request->html.italic_font != current->html.italic_font)||
@@ -4699,6 +4769,46 @@ CallLinkCallbacks(HTMLWidget hw)
 }
 
 
+/*
+ * Search through the whole document, and recolor the internal elements with
+ * the passed HREF.
+ */
+static void
+#ifdef _NO_PROTO
+RecolorInternalHRefs(hw, href)
+	HTMLWidget hw;
+	char *href;
+#else
+RecolorInternalHRefs(HTMLWidget hw, char *href)
+#endif
+{
+	struct ele_rec *start;
+	unsigned long fg;
+
+	fg = hw->html.visitedAnchor_fg;
+	start = hw->html.formatted_elements;
+	while (start != NULL)
+	{
+		/*
+		 * This one is internal
+		 * This one has an href
+		 * This is the href we want
+		 */
+		if ((start->internal == True)&&
+		    (start->anchorHRef != NULL)&&
+		    (strcmp(start->anchorHRef, href) == 0))
+		{
+			start->fg = fg;
+			start->underline_number =
+				hw->html.num_visitedAnchor_underlines;
+			start->dashed_underline =
+				hw->html.dashed_visitedAnchor_lines;
+		}
+		start = start->next;
+	}
+}
+
+
 static Boolean
 ConvertSelection(w, selection, target, type, value, length, format)
 	Widget w;
@@ -4738,7 +4848,7 @@ ConvertSelection(w, selection, target, type, value, length, format)
 		bcopy((char*)std_targets, (char*)targetP,
 			sizeof(Atom)*std_length);
 */
-		memcpy((char*)targetP, (char*)std_targets,
+		memcpy((char*)targetP, (char*)std_targets, 
 			sizeof(Atom)*std_length);
 		XtFree((char*)std_targets);
 		*type = XA_ATOM;
@@ -5066,7 +5176,7 @@ HTMLIdToPosition(Widget w, int element_id, int *x, int *y)
 	}
 	else
 	{
-		*x = eptr->x;
+		*x = eptr->x + eptr->x_offset;
 		*y = eptr->y;
 		return(1);
 	}
@@ -5169,7 +5279,7 @@ HTMLGotoId(Widget w, int element_id, int correction)
 #else
 	ScrollToPos(hw->html.vbar, hw, newy);
 	ScrollToPos(hw->html.hbar, hw, 0);
-	setScrollBar(hw->html.vbar, newy,
+	setScrollBar(hw->html.vbar, newy, 
 		     hw->html.doc_height,
 		     hw->html.view_height);
 #endif
@@ -5706,9 +5816,9 @@ HTMLSetSelection(Widget w, ElementRef *start, ElementRef *end)
 	HTMLWidget hw = (HTMLWidget)w;
 	int found;
 	struct ele_rec *eptr;
-	struct ele_rec *e_start = NULL;
-	struct ele_rec *e_end = NULL;
-	int start_pos = 0, end_pos = 0;
+	struct ele_rec *e_start;
+	struct ele_rec *e_end;
+	int start_pos, end_pos;
 	Atom *atoms;
 	int i, buffer;
 	char *text;
@@ -6064,7 +6174,7 @@ HTMLSetText(Widget w, char *text, char *header_text, char *footer_text, int elem
 	InitBody((Widget)hw);
 
         /* restore default colors as required */
-
+    
         if(hw->manager.foreground != hw->html.foreground_SAVE) {
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->manager.foreground,1,0);
@@ -6075,12 +6185,12 @@ HTMLSetText(Widget w, char *text, char *header_text, char *footer_text, int elem
                         &hw->html.anchor_fg,1,0);
             hw->html.anchor_fg = hw->html.anchor_fg_SAVE;
         }
-        if(hw->html.visitedAnchor_fg != hw->html.visitedAnchor_fg_SAVE){
+        if(hw->html.visitedAnchor_fg != hw->html.visitedAnchor_fg_SAVE){    
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->html.visitedAnchor_fg,1,0);
             hw->html.visitedAnchor_fg = hw->html.visitedAnchor_fg_SAVE;
         }
-        if(hw->html.activeAnchor_fg != hw->html.activeAnchor_fg_SAVE){
+        if(hw->html.activeAnchor_fg != hw->html.activeAnchor_fg_SAVE){    
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->html.activeAnchor_fg,1,0);
             hw->html.activeAnchor_fg = hw->html.activeAnchor_fg_SAVE;
@@ -6089,13 +6199,13 @@ HTMLSetText(Widget w, char *text, char *header_text, char *footer_text, int elem
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->manager.top_shadow_color,1,0);
             hw->manager.top_shadow_color = hw->html.top_color_SAVE;
-        }
+        }            
         if(hw->html.bottom_color_SAVE != hw->manager.bottom_shadow_color){
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->manager.bottom_shadow_color,1,0);
             hw->manager.bottom_shadow_color = hw->html.bottom_color_SAVE;
-        }
-        if(hw->core.background_pixel != hw->html.background_SAVE){
+        }            
+        if(hw->core.background_pixel != hw->html.background_SAVE){    
             XFreeColors(XtDisplay(hw),hw->core.colormap,
                         &hw->core.background_pixel,1,0);
             hw->html.activeAnchor_bg = hw->html.activeAnchor_bg_SAVE;
@@ -6106,6 +6216,14 @@ HTMLSetText(Widget w, char *text, char *header_text, char *footer_text, int elem
 	 * Hide any old widgets
 	 */
 	HideWidgets(hw);
+	/* progressive_rendering won't work if we've got stale widgets.
+		- Cameron */
+	prog_widget_disable = (hw->html.widget_list != NULL ||
+		hw->html.form_list != NULL) ? 1 : 0;
+/*
+	fprintf(stderr, "prog_widget_disable = %i\n",
+		prog_widget_disable);
+*/
 	hw->html.widget_list = wptr;
 	hw->html.form_list = NULL;
 
@@ -6237,7 +6355,7 @@ HTMLSetText(Widget w, char *text, char *header_text, char *footer_text, int elem
 	/*
 	 * Display the new text
 	 */
-       	ViewClearAndRefresh(hw);
+       	ViewClearAndRefresh(hw); 
 
 	/*
 	 * Clear any previous selection
@@ -6857,7 +6975,7 @@ HTMLSearchText (Widget w, char *pattern, ElementRef *m_start, ElementRef *m_end,
 }
 
 /* the following is a hack to make the html widget not acknowledge
-any button events while it is busy so that the rbm will not grab the
+any button events while it is busy so that the rbm will not grab the 
 server. Hopefully this will be removed when the application is re-written
 to pay more attention to the event loop - TPR 2/9/96 */
 
@@ -6873,8 +6991,8 @@ void HTMLSetAppInsensitive(Widget hw)
   height = hw->core.height;
 
 /* ???? Should this be cast to a HTMLWidget and XtWindow changed to html.view*/
-  sens_win = XCreateWindow(XtDisplay((Widget) hw), XtWindow(hw), x,
-			   y, width, height, 0,CopyFromParent, InputOnly,
+  sens_win = XCreateWindow(XtDisplay((Widget) hw), XtWindow(hw), x, 
+			   y, width, height, 0,CopyFromParent, InputOnly, 
 			   CopyFromParent, 0, NULL);
   XMapRaised(XtDisplay((Widget) hw), sens_win);
 }
@@ -6891,7 +7009,7 @@ void HTMLSetAppSensitive(Widget hw)
  *
  * Fixed up and rewritten by SWP...
  */
-void HTMLDrawBackgroundImage(Widget wid, int x, int y, int width,
+void HTMLDrawBackgroundImage(Widget wid, int x, int y, int width, 
 			     int height) {
 
 int	w_whole=0, h_whole=0,
@@ -6926,7 +7044,7 @@ HTMLWidget hw = (HTMLWidget) wid;
 	 * Figure out the height of the area to draw.
 	 * If there is a height offset, index the number of height tiles.
 	 */
-	w_start_offset = (x+hw->html.scroll_x) % hw->html.bg_width;
+	w_start_offset = (x+hw->html.scroll_x) % hw->html.bg_width;  
 	if (w_start_offset || (!w_start_offset && width<hw->html.bg_width)) {
 		w_whole++;
 		start_width=hw->html.bg_width-w_start_offset;
@@ -7089,10 +7207,45 @@ void HTMLSetFocusPolicy(Widget w, int to)
       else
 	{
 	  XtVaSetValues(shell, XmNkeyboardFocusPolicy, XmEXPLICIT, NULL);
-	  /* when we have preference dialog this will have to
+	  /* when we have preference dialog this will have to 
 	     undo all the translations that are currently installed
 	     in the widgets and set the keyboardFocus policy of the
 	     toplevel shell to pointer */
 	}
     }
+}
+
+/* This finds the "next" delayed image and loads it as part of progressive
+   rendering. If one is found, we get to ride again! -- Cameron */
+
+int HTMLLoadNextDelayedImage(HTMLWidget hw)
+{
+	struct ele_rec *eptr;
+	struct ele_rec *fptr;
+	int ele_count;
+
+	eptr = hw->html.formatted_elements;
+	while (eptr != NULL) {
+		if ((eptr->pic_data != NULL)&& (eptr->pic_data->delayed)
+				&& (!eptr->bad_mojo)) {
+			HandleAClick(hw, eptr, NULL);
+			/* Now search again. If we come up with the same
+				eptr, don't keep trying to load it. This
+				handles failed loads on sites with bad src. */
+			fptr = hw->html.formatted_elements;
+			while(fptr != NULL) {
+				if ((fptr->pic_data != NULL) &&
+						(!fptr->bad_mojo) &&
+						(fptr->pic_data->delayed)) {
+					if (fptr == eptr) /* Eep! Loop! */
+						fptr->bad_mojo = True;
+					return 1; /* Ok, something else */
+				}
+				fptr = fptr->next;
+			}
+			return 0; /* we already know there's nothing to do */
+		}
+		eptr = eptr->next;
+	}
+	return 0; /* nothing to do */
 }

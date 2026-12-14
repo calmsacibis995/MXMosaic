@@ -1,3 +1,8 @@
+/* Changes for Mosaic-CK Copyright (C)2009 Cameron Kaiser */
+/* This code had a LOT of horrible security holes in it. I think I have
+   closed most of them, but it should be perused closely by white hats for
+   more. */
+
 /*			GOPHER ACCESS				HTGopher.c
 **			=============
 **
@@ -34,18 +39,20 @@
 #define GOPHER_TN3270           'T'
 
 #define GOPHER_HTML		'h'		/* HTML */
+/* Note: in practice 'w' is totally replaced by hURLs, which are safer */
 #define GOPHER_WWW		'w'		/* W3 address */
 #define GOPHER_SOUND            's'
+
+#define GOPHER_INFO		'i'		/* info line */
 
 #define GOPHER_PLUS_IMAGE       ':'
 #define GOPHER_PLUS_MOVIE       ';'
 #define GOPHER_PLUS_SOUND       '<'
 
-#define GOPHER_INFO				'i'
-
 #include <ctype.h>
 #include "HTUtils.h"		/* Coding convention macros */
 #include "tcp.h"
+
 
 #include "HTAlert.h"
 #include "HTParse.h"
@@ -91,7 +98,7 @@ PRIVATE BOOL acceptable_inited = NO;
 PRIVATE void init_acceptable NOARGS
 {
     unsigned int i;
-    char * good =
+    char * good = 
       "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./-_$";
     for(i=0; i<256; i++) acceptable[i] = NO;
     for(;*good; good++) acceptable[(unsigned int)*good] = YES;
@@ -100,6 +107,78 @@ PRIVATE void init_acceptable NOARGS
 
 PRIVATE WWW_CONST char hex[17] = "0123456789abcdef";
 
+/*	Decode one hex character
+*/
+
+PRIVATE char from_hex ARGS1(char, c)
+{
+    return 		  (c>='0')&&(c<='9') ? c-'0'
+			: (c>='A')&&(c<='F') ? c-'A'+10
+			: (c>='a')&&(c<='f') ? c-'a'+10
+			:		       0;
+}
+
+
+/* This function is here to a) handle nonbreaking spaces and b) < > which
+   could be used as the basis of an HTML-injection attack. -- ck */
+
+PRIVATE void write_entity_text ARGS1(WWW_CONST char *,text) {
+	char *k;
+	k = text;
+
+	/* not the most efficient implementation but wth */
+	for(;;) {
+		switch(k[0]) {
+			case '\0':
+				return;
+			case ' ' :
+				PUTS("&nbsp;");
+				break;
+			case '<' :
+				PUTS("&lt;");
+				break;
+			case '>' :
+				PUTS("&gt;");
+				break;
+			default:
+				PUTC(k[0]);
+		}
+		k++;
+	}
+}
+
+/* And *this* function is to substitute '"<> with %-escapes to avoid nasty
+   selector attacks, in the same vein. -- ck */
+
+PRIVATE void write_selector_text ARGS1(WWW_CONST char *,addr) {
+	char *k;
+	k = addr;
+
+	for(;;) {
+		switch(k[0]) {
+			case '\0':
+				return;
+			case '\'':
+				PUTS("%27");
+				break;
+			case '"' :
+				PUTS("%22");
+				break;
+			case '<' :
+				PUTS("%3c");
+				break;
+			case '>' :
+				PUTS("%3e");
+				break;
+			case ' ' :
+				PUTS("%20");
+				break;
+			default:
+				PUTC(k[0]);
+		}
+		k++;
+	}
+}
 
 /*	Paste in an Anchor
 **	------------------
@@ -115,9 +194,11 @@ PRIVATE WWW_CONST char hex[17] = "0123456789abcdef";
 PRIVATE void write_anchor ARGS3(WWW_CONST char *,text, WWW_CONST char *,addr,
                                 char *, image_text)
 {
-    PUTS ("<A HREF=\"");
-    PUTS (addr);
+    PUTS ("<NOBR><A HREF=\"");
+	/* DO NOT PUTS(addr)! this is exploitable! -- ck */
+    write_selector_text(addr);
     PUTS ("\">");
+    PUTS ("<TT>");
 
     /* Throw in an inlined image, if one has been requested. */
     if (image_text)
@@ -126,25 +207,12 @@ PRIVATE void write_anchor ARGS3(WWW_CONST char *,text, WWW_CONST char *,addr,
         PUTS (image_text);
         PUTS ("\"> ");
       }
-
-    PUTS(text);
-    PUTS("</A>");
+    	    
+    write_entity_text(text); /* DO NOT PUTS(text)! this is exploitable! -- ck*/
+    PUTS("</TT>");
+    PUTS("</A></NOBR>");
 }
 
-
-PRIVATE void write_non_anchor ARGS2(WWW_CONST char *,text,
-                                char *, image_text)
-{
-    /* Throw in an inlined image, if one has been requested. */
-    if (image_text)
-      {
-        PUTS ("<IMG SRC=\"");
-        PUTS (image_text);
-        PUTS ("\"> ");
-      }
-
-    PUTS(text);
-}
 
 /*	Parse a Gopher Menu document
 **	============================
@@ -159,21 +227,22 @@ PRIVATE int parse_menu ARGS2 (
   char ch;
   char line[BIG];
   char address[BIG];
-  char *name, *selector = NULL;		/* Gopher menu fields */
+  char *name, *selector;		/* Gopher menu fields */
   char *host;
   char *port;
   char *p = line;
   extern int interrupted_in_htgetcharacter;
-
+  WWW_CONST char *title;
+  
 #define TAB 		'\t'
 #define HEX_ESCAPE 	'%'
 
   HTProgress ("Retrieving Gopher menu.");
 
   PUTS("<H1>Gopher Menu</H1>\n");
-
+  
   START(HTML_DL);
-  while ((ch=HTGetCharacter ()) != (char)EOF)
+  while ((ch=HTGetCharacter ()) != (char)EOF) 
     {
       if (interrupted_in_htgetcharacter)
         {
@@ -184,45 +253,45 @@ PRIVATE int parse_menu ARGS2 (
           (*targetClass.handle_interrupt)(target);
           return HT_INTERRUPTED;
         }
-      if (ch != LF)
+      if (ch != LF) 
         {
           *p = ch;		/* Put character in line */
           if (p< &line[BIG-1]) p++;
-        }
-      else
+        } 
+      else 
         {
           *p++ = 0;		/* Terminate line */
           p = line;		/* Scan it to parse it */
           port = 0;		/* Flag "not parsed" */
 #ifndef DISABLE_TRACE
-          if (www2Trace)
+          if (www2Trace) 
             fprintf(stderr, "HTGopher: Menu item: %s\n", line);
 #endif
           gtype = *p++;
-
+          
           /* Break on line with a dot by itself */
-          if ((gtype=='.') && ((*p=='\r') || (*p==0)))
+          if ((gtype=='.') && ((*p=='\r') || (*p==0))) 
             break;
-
-          if (gtype && *p)
+          
+          if (gtype && *p) 
             {
               name = p;
               selector = strchr(name, TAB);
               START(HTML_DD);
-              if (selector)
+              if (selector) 
                 {
                   *selector++ = 0;	/* Terminate name */
                   host = strchr(selector, TAB);
-                  if (host)
+                  if (host) 
                     {
                       *host++ = 0;	/* Terminate selector */
                       port = strchr(host, TAB);
-                      if (port)
+                      if (port) 
                         {
                           char *junk;
                           port[0] = ':';	/* delimit host a la W3 */
                           junk = strchr(port, TAB);
-                          if (junk)
+                          if (junk) 
                             *junk++ = 0;	/* Chop port */
                           if ((port[1]=='0') && (!port[2]))
                             port[0] = 0;	/* 0 means none */
@@ -231,38 +300,47 @@ PRIVATE int parse_menu ARGS2 (
 		} /* selector ok */
 	    } /* gtype and name ok */
 
-          if (gtype == GOPHER_WWW)
+/* handle i item type -- ck */
+	if (gtype == GOPHER_INFO || gtype == GOPHER_ERROR) {
+		PUTS("<TT>");
+         	write_entity_text(name);
+		PUTS("</TT><BR>\n");
+
+         } else if (gtype == GOPHER_WWW) 
             {	/* Gopher pointer to W3 */
+/* This is a gaping HTML injection hole and we use hURLs now anyway -- ck
               write_anchor(name, selector, "internal-gopher-text");
-	    }
-          else if (port)
+*/
+	    } 
+
+          else if (port) 
             {		/* Other types need port */
-              if (gtype == GOPHER_TELNET)
+              if (gtype == GOPHER_TELNET) 
                 {
-                  if (*selector)
+                  if (*selector) 
                     sprintf(address, "telnet://%s@%s/",
                             selector, host);
-                  else
+                  else 
                     sprintf(address, "telnet://%s/", host);
-                }
-              else if (gtype == GOPHER_TN3270)
+                } 
+              else if (gtype == GOPHER_TN3270) 
                 {
-                  if (*selector)
+                  if (*selector) 
                     sprintf(address, "tn3270://%s@%s/",
                             selector, host);
-                  else
+                  else 
                     sprintf(address, "tn3270://%s/", host);
                 }
-              else
+              else 
                 {			/* If parsed ok */
                   char *q;
                   unsigned char *p;
                   sprintf(address, "//%s/%c", host, gtype);
                   q = address+ strlen(address);
-                  for(p=(unsigned char *)selector; *p; p++)
+                  for(p=(unsigned char *)selector; *p; p++) 
                     {	/* Encode selector string */
                       if (acceptable[*p]) *q++ = *p;
-                      else
+                      else 
                         {
                           *q++ = HEX_ESCAPE;	/* Means hex coming */
                           *q++ = hex[(*p) >> 4];
@@ -278,6 +356,9 @@ PRIVATE int parse_menu ARGS2 (
                   strcmp (address, "//:/0") != 0 &&
                   gtype != GOPHER_ERROR)
                 {
+			char *x; /* ck */
+			char *y;
+
                   switch (gtype)
                     {
                     case GOPHER_MENU:
@@ -312,9 +393,40 @@ PRIVATE int parse_menu ARGS2 (
                     case GOPHER_UUENCODED:
                       write_anchor(name, address, "internal-gopher-binary");
                       break;
-					case GOPHER_INFO:
-						write_non_anchor(name, NULL);
-						break;
+
+/* added to parse hURLs -- ck */
+		case GOPHER_HTML:
+
+			y = selector;
+			if (y[0] == '/') *y++; /* mostly for pygopherd */
+			x = strstr(y, "URL:");
+			if (x == NULL || x != y) /* not a hURL */ {
+				x = strstr(selector, "GET ");
+				if (x == NULL || x != selector) /*not a GET*/ {
+/* this will need to account for unsafe mechanisms like javascript
+	but later, since we can't do anything with them. -- ck */
+					write_anchor(name, address, 
+						"internal-gopher-text");
+				} else {
+					/* trailing slash? */
+					*(x += (strlen(x) > 4) ? 5 : 4);
+					/* build a URL, bounds check it */
+					if (strlen(host) + strlen(port) +
+							strlen(x) < 1024) {
+						char y[1024];
+						sprintf(y, "http://%s/%s",
+							host, x); /*has port*/
+						write_anchor(name, y,
+							"internal-gopher-url");
+					} /* silently fail if oversize */
+				}
+			} else {
+				*(x += 4);
+				write_anchor(name, x,
+					"internal-gopher-url");
+			}
+		break;
+			
                     default:
                       write_anchor(name, address, "internal-gopher-unknown");
                       break;
@@ -323,16 +435,21 @@ PRIVATE int parse_menu ARGS2 (
               else
                 {
                   /* Good error handling??? */
+			/* NO! */
+/* this has big potential to be a security hole. -- ck
                   PUTS(line);
+*/
                 }
-	    }
-          else
+	    } 
+          else 
             { /* parse error */
 #ifndef DISABLE_TRACE
               if (www2Trace) fprintf(stderr,
                                  "HTGopher: Bad menu item.\n");
 #endif
+/* this has big potential to be a security hole. -- ck
               PUTS(line);
+*/
 	    } /* parse error */
           p = line;	/* Start again at beginning of line */
         } /* if end of line */
@@ -346,13 +463,13 @@ PRIVATE int parse_menu ARGS2 (
       (*targetClass.handle_interrupt)(target);
       return HT_INTERRUPTED;
     }
-
+  
   END(HTML_DL);
   END_TARGET;
   FREE_TARGET;
 
   HTProgress ("Retrieved Gopher menu.");
-
+  
   return 1;
 }
 
@@ -414,7 +531,7 @@ PRIVATE int parse_cso ARGS2 (WWW_CONST char *,	arg,
   PUTS("<H1>CSO Search Results</H1>\n<PRE>");
 
   /* start grabbing chars from the network */
-  while ((ch=HTGetCharacter ()) != (char)EOF)
+  while ((ch=HTGetCharacter ()) != (char)EOF) 
     {
       if (interrupted_in_htgetcharacter)
         {
@@ -425,41 +542,54 @@ PRIVATE int parse_cso ARGS2 (WWW_CONST char *,	arg,
           (*targetClass.handle_interrupt)(target);
           return HT_INTERRUPTED;
         }
-      if (ch != '\n')
+      if (ch != '\n') 
         {
           *p = ch;		/* Put character in line */
           if (p< &line[BIG-1]) p++;
-        }
-      else
+        } 
+      else 
         {
           *p++ = 0;		/* Terminate line */
           p = line;		/* Scan it to parse it */
 
-	/* OK we now have a line in 'p' lets parse it and print it */
+          /* Break on lines that can't be legal (less than 4 characters) */
+          if (strlen(p) < 4)
+            break;
 
+	  /* OK we now have a line in 'p' lets parse it and print it */
+          
           /* Break on line that begins with a 2. It's the end of
            * data.
 	   */
           if (*p == '2')
 		break;
 
-	  /*  lines beginning with 5 are errors,
+	  /*  lines beginning with 5 are errors, 
 	   *  print them and quit
 	   */
           if (*p == '5') {
             START(HTML_H2);
-            PUTS(p+4);
+/* close security hole PUTS(p+4); */
+            write_entity_text(p+4);
             END(HTML_H2);
             break;
           }
 
 	  if(*p == '-') {
+             if (strlen(p) < 5) break; /* can't be valid */
+             if (*(p+1) != '2') { /* this is not a data line */
+                START(HTML_PRE);
+                write_entity_text(p+5);
+                END(HTML_PRE);
+                continue;
+             }
+             
 	     /*  data lines look like  -200:#:
-              *  where # is the search result number and can be multiple
+              *  where # is the search result number and can be multiple 
 	      *  digits (infinate?)
               *  find the second colon and check the digit to the
               *  left of it to see if they are diferent
-              *  if they are then a different person is starting.
+              *  if they are then a different person is starting. 
 	      *  make this line an <h2>
               */
 
@@ -487,7 +617,8 @@ PRIVATE int parse_cso ARGS2 (WWW_CONST char *,	arg,
 		  */
 
                  /* print data */
-                 PUTS(second_colon+1);
+/* close security hole PUTS(second_colon+1); */
+                 write_entity_text(second_colon+1);
                  PUTS("\n");
 
                  if (*(second_colon-1) != last_char)   /* end seperator */
@@ -504,7 +635,7 @@ PRIVATE int parse_cso ARGS2 (WWW_CONST char *,	arg,
 	     } /* end if second_colon */
 	  } /* end if *p == '-' */
         } /* if end of line */
-
+      
     } /* Loop over characters */
   if (interrupted_in_htgetcharacter)
     {
@@ -515,7 +646,7 @@ PRIVATE int parse_cso ARGS2 (WWW_CONST char *,	arg,
       (*targetClass.handle_interrupt)(target);
       return HT_INTERRUPTED;
     }
-
+  
   /* end the text block */
   PUTS("\n<PRE>");
   END_TARGET;
@@ -544,7 +675,7 @@ PRIVATE void de_escape ARGS2(char *, command, WWW_CONST char *, selector)
 
   p = strdup (selector);
   HTUnEscape (p);
-
+  
   strcpy (command, p);
 
   free (p);
@@ -576,33 +707,33 @@ PUBLIC int HTLoadGopher ARGS4(
   char gtype;				/* Gopher Node type */
   char * selector;			/* Selector string */
   int rv = 0;
-
+  
   if (!acceptable_inited) init_acceptable();
-
-  if (!arg)
+  
+  if (!arg) 
     return -3;		/* Bad if no name sepcified	*/
-  if (!*arg)
+  if (!*arg) 
     return -2;		/* Bad if name had zero length	*/
-
+  
 #ifndef DISABLE_TRACE
   if (www2Trace) fprintf(stderr, "HTGopher: Looking for %s\n", arg);
 #endif
-
+  
   /* Get entity type, and selector string.
-   */
+   */        
   {
     char * p1 = HTParse(arg, "", PARSE_PATH|PARSE_PUNCTUATION);
     gtype = '1';		/* Default = menu */
     selector = p1;
-    if ((*selector++=='/') && (*selector))
+    if ((*selector++=='/') && (*selector)) 
       {	/* Skip first slash */
         gtype = *selector++;			/* Pick up gtype */
       }
-    if (gtype == GOPHER_INDEX)
+    if (gtype == GOPHER_INDEX) 
       {
         char * query;
         query = strchr(selector, '?');	/* Look for search string */
-        if (!query || !query[1])
+        if (!query || !query[1]) 
           {		/* No search required */
             target = HTML_new(anAnchor, format_out, sink);
             targetClass = *target->isa;
@@ -612,17 +743,17 @@ PUBLIC int HTLoadGopher ARGS4(
         *query++ = 0;			/* Skip '?' 	*/
         HTUnEscape (query);
         command = malloc(strlen(selector)+ 1 + strlen(query)+ 2 + 1);
-
+        
         de_escape(command, selector);
-
+        
         strcat(command, "\t");
         strcat(command, query);
-      }
-    else if (gtype == GOPHER_CSO)
+      } 
+    else if (gtype == GOPHER_CSO) 
       {
         char * query;
         query = strchr(selector, '?');      /* Look for search string */
-        if (!query || !query[1])
+        if (!query || !query[1]) 
           {          /* No search required */
             target = HTML_new(anAnchor, format_out, sink);
             targetClass = *target->isa;
@@ -632,20 +763,20 @@ PUBLIC int HTLoadGopher ARGS4(
         *query++ = 0;                       /* Skip '?'     */
         HTUnEscape (query);
         command = malloc(strlen("query")+ 1 + strlen(query)+ 2 + 1);
-
+        
         de_escape(command, selector);
-
+        
         strcpy(command, "query ");
         strcat(command, query);
-      }
-    else
+      } 
+    else 
       {				/* Not index */
         command = malloc(strlen(selector)+2+1);
         de_escape(command, selector);
       }
     free(p1);
   }
-
+  
   /* Patch security hole. */
   {
     char *tmp;
@@ -680,24 +811,24 @@ PUBLIC int HTLoadGopher ARGS4(
   if (status<0)
     {
 #ifndef DISABLE_TRACE
-      if (www2Trace)
-        fprintf(stderr,
+      if (www2Trace) 
+        fprintf(stderr, 
                 "HTTPAccess: Unable to connect to remote host for `%s'.\n",
                 arg);
 #endif
       free(command);
       return HT_NOT_LOADED;
     }
-
+  
   HTInitInput(s);		/* Set up input buffering */
-
+  
 #ifndef DISABLE_TRACE
-  if (www2Trace)
-    fprintf(stderr,
-            "HTGopher: Connected, writing command `%s' to socket %d\n",
+  if (www2Trace) 
+    fprintf(stderr, 
+            "HTGopher: Connected, writing command `%s' to socket %d\n", 
             command, s);
 #endif
-
+  
   status = NETWRITE(s, command, (int)strlen(command));
   free(command);
   if (status<0)
@@ -708,14 +839,14 @@ PUBLIC int HTLoadGopher ARGS4(
       NETCLOSE (s);
       return HT_NOT_LOADED;
     }
-
-  /* Now read the data from the socket: */
-  switch (gtype)
+  
+  /* Now read the data from the socket: */    
+  switch (gtype) 
     {
       int compressed;
       HTAtom *enc;
       extern int tweak_gopher_types;
-
+            
     case GOPHER_MENU:
     case GOPHER_INDEX:
       target = HTML_new(anAnchor, format_out, sink);
@@ -728,7 +859,7 @@ PUBLIC int HTLoadGopher ARGS4(
       targetClass = *target->isa;
       rv = parse_cso(arg, anAnchor);
       break;
-
+      
     case GOPHER_MACBINHEX:
     case GOPHER_PCBINHEX:
     case GOPHER_UUENCODED:
@@ -744,10 +875,10 @@ PUBLIC int HTLoadGopher ARGS4(
     case GOPHER_IMAGE:
     case GOPHER_PLUS_IMAGE:
       if (!tweak_gopher_types)
-        rv = HTParseSocket(HTAtom_for ("image/gif"),
+        rv = HTParseSocket(HTAtom_for ("image/gif"), 
                            format_out, anAnchor, s, sink, 0);
       else
-        rv = HTParseSocket(HTFileFormat (arg, &enc, HTAtom_for ("image/gif"),
+        rv = HTParseSocket(HTFileFormat (arg, &enc, HTAtom_for ("image/gif"), 
                                          &compressed),
                            format_out, anAnchor, s, sink, 0);
       break;
@@ -755,11 +886,11 @@ PUBLIC int HTLoadGopher ARGS4(
     case GOPHER_SOUND:
     case GOPHER_PLUS_SOUND:
       if (!tweak_gopher_types)
-        rv = HTParseSocket(HTAtom_for ("audio/basic"),
+        rv = HTParseSocket(HTAtom_for ("audio/basic"), 
                            format_out, anAnchor, s, sink, 0);
       else
-        rv = HTParseSocket(HTFileFormat (arg, &enc,
-                                         HTAtom_for ("audio/basic"),
+        rv = HTParseSocket(HTFileFormat (arg, &enc, 
+                                         HTAtom_for ("audio/basic"), 
                                          &compressed),
                            format_out, anAnchor, s, sink, 0);
       break;
@@ -767,11 +898,11 @@ PUBLIC int HTLoadGopher ARGS4(
     case GOPHER_PLUS_MOVIE:
       /* Sigh..... */
       if (!tweak_gopher_types)
-        rv = HTParseSocket(HTAtom_for ("video/mpeg"),
+        rv = HTParseSocket(HTAtom_for ("video/mpeg"), 
                            format_out, anAnchor, s, sink, 0);
       else
-        rv = HTParseSocket(HTFileFormat (arg, &enc,
-                                         HTAtom_for ("video/mpeg"),
+        rv = HTParseSocket(HTFileFormat (arg, &enc, 
+                                         HTAtom_for ("video/mpeg"), 
                                          &compressed),
                            format_out, anAnchor, s, sink, 0);
       break;
@@ -783,7 +914,7 @@ PUBLIC int HTLoadGopher ARGS4(
         rv = HTParseSocket(HTFileFormat (arg, &enc, WWW_HTML, &compressed),
                            format_out, anAnchor, s, sink, 0);
       break;
-
+      
     case GOPHER_TEXT:
     default:			/* @@ parse as plain text */
       if (!tweak_gopher_types)
@@ -794,7 +925,7 @@ PUBLIC int HTLoadGopher ARGS4(
            format_out, anAnchor, s, sink, 0);
       break;
     } /* switch(gtype) */
-
+  
   NETCLOSE(s);
   if (rv == HT_INTERRUPTED)
     {

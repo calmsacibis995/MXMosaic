@@ -79,6 +79,7 @@
 #include "proxy.h"
 #include "mosaic.h"
 #include "gui.h"
+#include "proxy-misc.h"
 
 #define EDIT_ERROR "No entry in the proxy list is currently selected.\n\nTo edit an entry in the proxy list, select\nit with a double mouse click."
 
@@ -115,8 +116,8 @@ struct EditInfo {
 	int type;  /* Is this an Edit or an Add ? */
 	int domaintype;  /* Is this an Edit or an Add ? */
 	char *help_file;
-	Widget scrolled;
-	Widget translation;
+	Widget scrolled; 
+	Widget translation; 
 	struct Proxy *editing;
 	struct InfoFields *IF;
 	struct ProxyDomain  *editingDomain;
@@ -126,14 +127,13 @@ struct EditInfo {
 
 void AddProxyToList(), ShowProxyList(), EditProxyInfo(), CommitProxyInfo(),
 	DismissProxy(), ClearProxyText(), FillProxyText(),  WriteProxies(),
-	RemoveProxyInfo(), EditProxyDomainInfo(), DisplayErrorMessage(),
+	RemoveProxyInfo(), EditProxyDomainInfo(), DisplayErrorMessage(), 
 	ShowProxyDomainList(), CommitProxyDomainInfo(),
-	CallEdit(), CallAdd(), CallEditDomain(), CallAddDomain(),
+	CallEdit(), CallAdd(), CallEditDomain(), CallAddDomain(), 
 	CallRemoveProxy(), DestroyDialog(), PopProxyDialog(), DeleteProxy(),
 	EditNoProxyInfo(), CenterDialog(), ProxyHelpWindow(), HelpWindow(),
 	DisableProxy();
-
-static void AppendProxy(struct EditInfo *, struct Proxy *);
+static void AppendProxy(struct EditInfo *pEditInfo, struct Proxy *p);
 
 #ifdef OTHER_TRANSPORT
 void	SetOptionMenuButtonLabel();
@@ -159,15 +159,17 @@ ShowNoProxyDialog(mo_window *win)
 void
 PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 {
-	Widget main_form, action_area;
+	Widget main_form, proxy_form, action_area, text_form;
 	Widget add, edit, remove, dismiss, help;
 	Widget save;
 	Widget scrolled;
 
-	int n;
+	int size, i, n;
 	Arg args[20];
 
-	static struct EditInfo *pEditInfo;
+	XmStringTable string_list;
+	struct Proxy *pCurrent;
+	static struct EditInfo *pEditInfo, *pAddInfo;
 
 	XFontStruct *font;
 	XmFontList *fontlist;
@@ -190,7 +192,7 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 	}
 
 	/*
-	** Try and get a nice non-proportional font.  If we can't get
+	** Try and get a nice non-proportional font.  If we can't get 
 	** it, then the heck with it, just use the default.
 	*/
 	font = XLoadQueryFont(XtDisplay(win->base), FONTNAME);
@@ -225,7 +227,7 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNfractionBase, 6,
 		NULL);
 
-	save = XtVaCreateManagedWidget("Save",
+	save = XtVaCreateManagedWidget("Save", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -236,8 +238,8 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	edit = XtVaCreateManagedWidget("Edit",
+	
+	edit = XtVaCreateManagedWidget("Edit", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -249,7 +251,7 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
 
-	add = XtVaCreateManagedWidget("Add",
+	add = XtVaCreateManagedWidget("Add", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -260,8 +262,8 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	remove = XtVaCreateManagedWidget("Remove",
+	
+	remove = XtVaCreateManagedWidget("Remove", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -273,7 +275,7 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
 
-	dismiss = XtVaCreateManagedWidget("Dismiss",
+	dismiss = XtVaCreateManagedWidget("Dismiss", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -284,8 +286,8 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	help = XtVaCreateManagedWidget("Help...",
+	
+	help = XtVaCreateManagedWidget("Help...", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_FORM,
 		XmNbottomAttachment,	XmATTACH_FORM,
@@ -313,10 +315,9 @@ PopProxyDialog(mo_window *win, struct Proxy *list, int fProxy)
 	XtSetArg(args[n], XmNrightAttachment, XmATTACH_FORM); n++;
 	XtSetArg(args[n], XmNbottomAttachment, XmATTACH_WIDGET); n++;
 	XtSetArg(args[n], XmNbottomWidget, action_area); n++;
-	if (font) {
+	if (font)
 		XtSetArg(args[n], XmNfontList, fontlist); n++;
-	}
-
+	
 	scrolled = XmCreateScrolledList(main_form, "proxy_info", args, n);
 
 	XtManageChild(scrolled);
@@ -424,13 +425,13 @@ CallAdd(Widget w, XtPointer client, XtPointer call)
 	pEditInfo = (struct EditInfo *)client;
 
 	if (pdList != NULL) {
-		p = pdList;
+		p = pdList; 
 		while (p != NULL) {
 			next = p->next;
 			DeleteProxyDomain(p);
 			p = next;
 		}
-		pdList = NULL;
+		pdList = NULL; 
 	}
 
 	if (pEditInfo->fProxy)
@@ -455,6 +456,7 @@ CallRemoveProxyDomain(Widget w, XtPointer client, XtPointer call)
 XmString
 GetStringFromScrolled(Widget w)
 {
+	struct Proxy *p;
 	int selected_count;
 	XmStringTable selected_table;
 
@@ -476,15 +478,19 @@ XtPointer client;
 XtPointer call;
 int type;
 {
-	Widget text_form, form;
-	Widget main_form, rc, rc2;
+	Widget text_form, form, protocol, address, port, trans;
+	Widget trans_rc, label;
+	Widget main_form, rc, rc2, rc3;
 	Widget action_area, sep, dismiss, help;
 	Widget commit;
 
-	XmString selected_string;
+	static Widget  add, remove, edit;
+
+	XmString trans_string, http_string, cci_string, selected_string;
 	char *selected_text;
 
-	struct EditInfo *pEditInfo;
+	struct EditInfo *pEditInfo, *pEditDomainInfo, *pAddDomainInfo;
+	struct InfoFields *IF;
 
 	static int fEditProxyDialog = 0;
 
@@ -506,7 +512,7 @@ int type;
 			return;
 		}
 
-		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET,
+		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET, 
 					&selected_text);
 
 		pEditInfo->editing = FindProxyEntry(pEditInfo, selected_text);
@@ -557,7 +563,7 @@ int type;
 		XmNrightAttachment, XmATTACH_FORM,
 		NULL);
 
-	commit = XtVaCreateManagedWidget("Commit",
+	commit = XtVaCreateManagedWidget("Commit", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -567,8 +573,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	dismiss = XtVaCreateManagedWidget("Abort",
+	
+	dismiss = XtVaCreateManagedWidget("Abort", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_WIDGET,
 		XmNtopWidget,		sep,
@@ -580,8 +586,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	help = XtVaCreateManagedWidget("Help...",
+	
+	help = XtVaCreateManagedWidget("Help...", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -619,13 +625,13 @@ int type;
 	pEditInfo->IF->domain_text = NULL;
 	pEditInfo->IF->trans_menu = NULL;
 	pEditInfo->IF->alive = NULL;
-
+		
 	form = XtVaCreateWidget("form1",
 		xmFormWidgetClass, rc2,
 		XmNfractionBase, 10,
 		NULL);
 
-	XtVaCreateManagedWidget("Address",
+	address = XtVaCreateManagedWidget("Address",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -642,13 +648,13 @@ int type;
 		NULL);
 
 	XtManageChild(form);
-
+		
 	form = XtVaCreateWidget("form2",
 		xmFormWidgetClass, rc2,
 		XmNfractionBase, 10,
 		NULL);
 
-	XtVaCreateManagedWidget("Port",
+	port = XtVaCreateManagedWidget("Port",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -695,22 +701,22 @@ XtPointer client;
 XtPointer call;
 int type;
 {
-	Widget text_form, form;
+	Widget text_form, form, protocol, address, port, alive, trans;
 	Widget trans_rc, label;
 	Widget main_form, rc, rc2, rc3;
 	Widget action_area, sep, dismiss, help;
 	Widget commit;
 
-	static Widget add, remove, edit;
+	static Widget  add, remove, edit;
 
-	XmString selected_string;
+	XmString trans_string, http_string, cci_string, selected_string;
 	char *selected_text;
 
-	struct EditInfo *pEditInfo;
+	struct EditInfo *pEditInfo, *pEditDomainInfo, *pAddDomainInfo;
+	struct InfoFields *IF;
 
 #ifdef OTHER_TRANSPORT
 	int trans_val;
-	XmString trans_string, http_string, cci_string;
 #endif
 
 	static int fEditProxyDialog = 0;
@@ -733,7 +739,7 @@ int type;
 			return;
 		}
 
-		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET,
+		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET, 
 					&selected_text);
 
 		pEditInfo->editing = FindProxyEntry(pEditInfo, selected_text);
@@ -792,7 +798,7 @@ int type;
 		XmNrightAttachment, XmATTACH_FORM,
 		NULL);
 
-	commit = XtVaCreateManagedWidget("Commit",
+	commit = XtVaCreateManagedWidget("Commit", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -802,8 +808,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	dismiss = XtVaCreateManagedWidget("Abort",
+	
+	dismiss = XtVaCreateManagedWidget("Abort", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_WIDGET,
 		XmNtopWidget,		sep,
@@ -815,8 +821,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	help = XtVaCreateManagedWidget("Help...",
+	
+	help = XtVaCreateManagedWidget("Help...", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -853,7 +859,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	XtVaCreateManagedWidget("Scheme",
+	protocol = XtVaCreateManagedWidget("Scheme",
 		xmLabelWidgetClass, form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -872,7 +878,7 @@ int type;
 		NULL);
 
 	XtManageChild(form);
-
+		
 	form = XtVaCreateWidget("form2",
 		xmFormWidgetClass, rc2,
 		XmNfractionBase, 10,
@@ -886,7 +892,7 @@ int type;
 		XmNalignment, XmALIGNMENT_BEGINNING,
 		NULL);
 
-	XtVaCreateManagedWidget("Address",
+	address = XtVaCreateManagedWidget("Address",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_WIDGET,
 		XmNtopWidget, label,
@@ -905,7 +911,7 @@ int type;
 		NULL);
 
 	XtManageChild(form);
-
+		
 	form = XtVaCreateWidget("form3",
 		xmFormWidgetClass, rc2,
 		XmNfractionBase, 10,
@@ -919,7 +925,7 @@ int type;
 		XmNalignment, XmALIGNMENT_BEGINNING,
 		NULL);
 
-	XtVaCreateManagedWidget("Port",
+	port = XtVaCreateManagedWidget("Port",
 		xmLabelWidgetClass,	form,
 		XmNtopAttachment, XmATTACH_WIDGET,
 		XmNtopWidget, label,
@@ -989,7 +995,7 @@ int type;
 	XmStringFree(trans_string);
 	XmStringFree(http_string);
 	XmStringFree(cci_string);
-
+		
 
 	XtManageChild(pEditInfo->IF->trans_menu);
 #endif
@@ -1001,13 +1007,13 @@ int type;
 
 	trans_rc = XtVaCreateWidget("trans_rc",
 		xmRowColumnWidgetClass, rc,
-		XmNorientation, XmVERTICAL,
+		XmNorientation, XmVERTICAL, 
 		NULL);
 
 	label = XtVaCreateManagedWidget("Scheme Info",
 		xmLabelWidgetClass, trans_rc,
 		NULL);
-
+	
 	pEditInfo->translation = XmCreateScrolledList(trans_rc, "trans_info", NULL, 0);
 
 	XtVaSetValues(pEditInfo->translation,
@@ -1035,17 +1041,17 @@ int type;
 	add = XtVaCreateManagedWidget("Add",
 		xmPushButtonWidgetClass, rc3,
 		NULL);
-
+		
 	remove = XtVaCreateManagedWidget("Remove",
 		xmPushButtonWidgetClass, rc3,
 		NULL);
-
+		
 	edit = XtVaCreateManagedWidget("Edit",
 		xmPushButtonWidgetClass, rc3,
 		NULL);
 
 	XtManageChild(rc3);
-
+		
 	XtManageChild(trans_rc);
 
 	XtManageChild(rc);
@@ -1092,7 +1098,7 @@ XtPointer call;
 int type;
 {
 	Widget main_form, action_area, sep, dismiss, commit, help;
-	Widget rc, form;
+	Widget rc, form, domain;
 
 	XmString selected_string;
 	char *selected_text;
@@ -1120,7 +1126,7 @@ int type;
 			return;
 		}
 
-		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET,
+		XmStringGetLtoR(selected_string, XmSTRING_DEFAULT_CHARSET, 
 					&selected_text);
 
 		if (pdList)
@@ -1169,7 +1175,7 @@ int type;
 		XmNrightAttachment, XmATTACH_FORM,
 		NULL);
 
-	dismiss = XtVaCreateManagedWidget("Abort",
+	dismiss = XtVaCreateManagedWidget("Abort", 
 		xmPushButtonWidgetClass, action_area,
 		XmNtopAttachment,	XmATTACH_WIDGET,
 		XmNtopWidget,		sep,
@@ -1181,8 +1187,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	commit = XtVaCreateManagedWidget("Commit",
+	
+	commit = XtVaCreateManagedWidget("Commit", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -1192,8 +1198,8 @@ int type;
 		XmNshowAsDefault,	True,
 		XmNdefaultButtonShadowThickness,	1,
 		NULL);
-
-	help = XtVaCreateManagedWidget("Help...",
+	
+	help = XtVaCreateManagedWidget("Help...", 
 		xmPushButtonWidgetClass, action_area,
 		XmNbottomAttachment,	XmATTACH_FORM,
 		XmNleftAttachment,	XmATTACH_POSITION,
@@ -1218,7 +1224,7 @@ int type;
 		XmNfractionBase, 10,
 		NULL);
 
-	XtVaCreateManagedWidget("Scheme Info",
+	domain = XtVaCreateManagedWidget("Scheme Info",
 		xmLabelWidgetClass, form,
 		XmNtopAttachment, XmATTACH_FORM,
 		XmNbottomAttachment, XmATTACH_FORM,
@@ -1249,7 +1255,7 @@ int type;
 	XtAddCallback(commit, XmNactivateCallback, CommitProxyDomainInfo, pEditInfo);
 	XtAddCallback(EditProxyDomainDialog, XmNdestroyCallback, DestroyDialog, &fEditProxyDomainDialog);
 	XtAddCallback(EditProxyDomainDialog, XmNpopupCallback, CenterDialog, NULL);
-
+ 
         XtAddCallback(help, XmNactivateCallback, HelpWindow, "help-proxy-domain-edit.html");
 
 	XtPopup(EditProxyDomainDialog, XtGrabNone);
@@ -1258,9 +1264,12 @@ int type;
 void
 ShowProxyList(struct EditInfo *pEditInfo)
 {
+	Widget scrolled;
 	struct Proxy *proxy;
 
-	proxy = pEditInfo->proxy_list;
+	scrolled = pEditInfo->scrolled;
+
+	proxy = pEditInfo->proxy_list; 
 
 	XmListDeleteAllItems(pEditInfo->scrolled);
 
@@ -1321,7 +1330,7 @@ GetNoProxy(char *access, char *site)
 		if (strstr(site,p->address)) {
 			if (p->port == NULL) {
 				break;
-			} else {
+			} else { 
 				int match_port = atoi(p->port);
 				if (match_port == portnum)
 					break;
@@ -1371,10 +1380,10 @@ GetProxy(char *proxy, char *access, int fMatchEnd)
 		** everything.  Bale out here.
 		*/
 		if (p->list == NULL)
-			return p;
-
+			return p;	
+		
 		pd = p->list;
-
+		
 		while (pd != NULL) {
 			char *ptr;
 
@@ -1383,11 +1392,11 @@ GetProxy(char *proxy, char *access, int fMatchEnd)
 			if (ptr) {
 				if (fMatchEnd) {
 					/* at the end? */
-					if (strlen(ptr) == strlen(pd->domain))
+					if (strlen(ptr) == strlen(pd->domain)) 
 						break;
 				} else {
 					/* at beginning? */
-					if (ptr == access)
+					if (ptr == access) 
 						break;
 				}
 			}
@@ -1408,13 +1417,13 @@ struct Proxy *
 FindProxyEntry(struct EditInfo *pEditInfo, char *txt)
 {
 	struct Proxy *p;
-	int fProxy;
+	int i, fProxy;
 	char proxy[30], address[50], port[8], *ptr;
 
 	fProxy = pEditInfo->fProxy;
 
 	if (fProxy) {
-		sscanf(txt,"%s %s",proxy,address);
+		sscanf(txt,"%s %s",proxy,address); 
 		ptr = strchr(address,':');
 		if (ptr) {  /* which should always be true.... */
 			*ptr++ = '\0';
@@ -1423,7 +1432,7 @@ FindProxyEntry(struct EditInfo *pEditInfo, char *txt)
 	}
 	else {
 		if ((ptr = strchr(txt,':')) != NULL) {
-			*ptr = ' ';
+			*ptr = ' '; 
 			sscanf(txt,"%s %s", address, port);
 		} else {
 			sscanf(txt,"%s",address);
@@ -1447,7 +1456,7 @@ FindProxyEntry(struct EditInfo *pEditInfo, char *txt)
 		}
 		p = p->next;
 	}
-
+					
 	if (p == NULL)
 		return NULL; /* whoops */
 	return p;
@@ -1464,12 +1473,13 @@ FindProxyDomainEntry(struct ProxyDomain *pDomain, char *txt)
 			return p;
 		p = p->next;
 	}
-	return NULL;
 }
 
 void
 FillProxyText(struct EditInfo *p)
 {
+	XmString string;
+
 	ClearProxyText(p);
 	if (p->IF->proxy_text)
 		XmTextSetString(p->IF->proxy_text, p->editing->scheme);
@@ -1485,7 +1495,7 @@ FillProxyText(struct EditInfo *p)
 			XmToggleButtonSetState(p->IF->alive, True, False);
 	}
 
-	if (p->editing->list == NULL)
+	if (p->editing->list == NULL) 
 		return;
 
 	ShowProxyDomainList(p);
@@ -1536,7 +1546,7 @@ ClearProxyText(struct EditInfo *p)
 		XmToggleButtonSetState(p->IF->alive, True, False);
 	if (p->translation)
 		XmListDeleteAllItems(p->translation);
-}
+} 
 
 void
 CommitProxyInfo(w, client, call)
@@ -1544,18 +1554,13 @@ Widget w;
 XtPointer client;
 XtPointer call;
 {
-#ifdef OTHER_TRANSPORT
 	Widget label;
 	XmString label_string;
-#endif
 
 	struct EditInfo *pEditInfo;
 	struct Proxy *p;
 
-	char *proxy, *addr, *port;
-#ifdef OTHER_TRANSPORT
-	char *trans;
-#endif
+	char *proxy, *addr, *port, *trans;
 
 	pEditInfo = (struct EditInfo *)client;
 
@@ -1678,9 +1683,9 @@ CommitProxyDomainInfo(Widget w, XtPointer client, XtPointer call)
 
 	domain = XmTextGetString(p->IF->domain_text);
 	if (domain[0] == '\0') {
-
+		
 		XmxMakeErrorDialog(mo_main_window->base, COMMIT_DOMAIN_EMPTY_ERROR, "No Entry Selected");
-
+		
 		XtManageChild (Xmx_w);
 		return;
 	}
@@ -1713,11 +1718,11 @@ CommitProxyDomainInfo(Widget w, XtPointer client, XtPointer call)
 			AddProxyDomain(domain, &pd);
 		}
 	} else {
-		p->editingDomain->domain =
+		p->editingDomain->domain = 
                     (char *)realloc(p->editingDomain->domain,strlen(domain)+1);
 		strcpy(p->editingDomain->domain, domain);
 	}
-
+	
 	ShowProxyDomainList(p);
 	XtPopdown(EditProxyDomainDialog);
 	return;
@@ -1763,7 +1768,7 @@ RemoveProxyInfo(Widget w, XtPointer client, XtPointer call, int type)
 	XmString selected_string;
 	char *selected_text;
 	struct EditInfo *pEditInfo = (struct EditInfo *)client;
-
+	
 	if (type == PROXY)
 		selected_string = GetStringFromScrolled(pEditInfo->scrolled);
 	else
@@ -1789,7 +1794,7 @@ RemoveProxyInfo(Widget w, XtPointer client, XtPointer call, int type)
  			pdEntry = FindProxyDomainEntry(pdList, selected_text);
 		else
  			pdEntry = FindProxyDomainEntry(pEditInfo->editing->list, selected_text);
-
+		
 		if (pdList != NULL) {
 			if (pdEntry == pdList)
 				pdList = pdEntry->next;
@@ -1814,20 +1819,21 @@ WriteProxies(Widget w, XtPointer client, XtPointer call)
 	FILE *fp;
 	int flag;
 	char msgbuf[256];
+	extern XtAppContext app_context;
 
 	pEditInfo = (struct EditInfo *)client;
 
 	p = pEditInfo->proxy_list;
 
 	if (pEditInfo->fProxy) {
-                if ((fp = fopen(get_pref_string(ePROXY_SPECFILE),"w")) == NULL) {
+                if ((fp = rfopen(get_pref_string(ePROXY_SPECFILE),"w")) == NULL) {
                         sprintf(msgbuf,SAVE_ERROR, get_pref_string(ePROXY_SPECFILE));
 			XmxMakeErrorDialog(mo_main_window->base, msgbuf, "Error writing file");
 			XtManageChild (Xmx_w);
 			return;
 		}
-	} else {
-                if ((fp = fopen(get_pref_string(eNOPROXY_SPECFILE),"w")) == NULL) {
+	} else { 
+                if ((fp = rfopen(get_pref_string(eNOPROXY_SPECFILE),"w")) == NULL) {
                         sprintf(msgbuf,SAVE_ERROR, get_pref_string(eNOPROXY_SPECFILE));
 			XmxMakeErrorDialog(mo_main_window->base, msgbuf, "Error writing file");
 			XtManageChild (Xmx_w);
@@ -1844,7 +1850,7 @@ WriteProxies(Widget w, XtPointer client, XtPointer call)
 			fprintf(fp,"%s ",p->port);
 		if (p->transport)
 			fprintf(fp,"%s ",p->transport);
-
+		
 		pd = p->list;
 
 		if (pd != NULL) {
@@ -1862,10 +1868,13 @@ WriteProxies(Widget w, XtPointer client, XtPointer call)
 		p = p->next;
 	}
 
+/*
 	if (pEditInfo->fProxy)
                 sprintf(msgbuf,SAVED_AOK,get_pref_string(ePROXY_SPECFILE));
 	else
                 sprintf(msgbuf,SAVED_AOK,get_pref_string(eNOPROXY_SPECFILE));
+*/
+	sprintf(msgbuf, "Proxy settings saved.");
 
 	XmxMakeInfoDialog(mo_main_window->base, msgbuf, "File Saved");
 	XtManageChild (Xmx_w);
@@ -1880,8 +1889,7 @@ DestroyDialog(Widget w, XtPointer client, XtPointer call)
 	*flag = 0;
 }
 
-static void
-AppendProxy(struct EditInfo *pEditInfo, struct Proxy *p)
+static void AppendProxy(struct EditInfo *pEditInfo, struct Proxy *p)
 {
 	struct Proxy *cur;
 
@@ -1891,7 +1899,7 @@ AppendProxy(struct EditInfo *pEditInfo, struct Proxy *p)
 	p->prev = NULL;
 
 	if (cur != NULL) {
-		while (cur->next != NULL)
+		while (cur->next != NULL) 
 			cur = cur->next;
 
 		p->prev = cur;
@@ -1928,7 +1936,7 @@ DeleteProxy(struct EditInfo *pEditInfo, struct Proxy *p)
 			pEditInfo->proxy_list = NULL;
 			if (pEditInfo->fProxy)
 				proxy_list = NULL;
-
+			
 			else
 				noproxy_list = NULL;
 		} else {
