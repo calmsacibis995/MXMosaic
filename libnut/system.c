@@ -638,15 +638,12 @@ struct stat dest_stat;
  */
 char *my_strerror(int errornum) {
 
-#if !defined(VMS) && !defined(HAVE_STRERROR)   /* PGE, old VMS versions do not support sys_errlist */
-        if (errornum<sys_nerr) {
-                return(sys_errlist[errornum]);
-	}
+#if defined(VMS) && !defined(HAVE_STRERROR)
+	/* PGE, old VMS versions do not support strerror. */
+	return(NULL);
 #else
-        return(strerror(errornum));
+	return(strerror(errornum));
 #endif
-
-        return(NULL);
 }
 
 

@@ -1,3 +1,5 @@
+%global debug_package %{nil}
+
 Name:           ncsa-mosaic
 Version:        2.7b11
 Release:        1%{?dist}
@@ -70,7 +72,8 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/edu.illin
 %{_datadir}/icons/hicolor/*/apps/edu.illinois.ncsa.mosaic.png
 
 %changelog
-* Mon Dec 14 2026 Vítězslav Dvořák <info@vitexsoftware.cz> - 2.7b11-1
+* Mon Dec 14 2026 Stefanos Stefanidis <www.fe32gr23@gmail.com> - 2.7b11-1
 - Initial RPM packaging for Fedora/RHEL
+* Sat Apr 12 2025 Vítězslav Dvořák <info@vitexsoftware.cz> - 2.7b9-1
 - Build with make linux using system Motif/libpng/libjpeg
 - Install desktop entry, AppStream metainfo, and hicolor icons

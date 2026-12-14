@@ -4460,13 +4460,17 @@ splash_goto:
         }
 
             /* GO GO MOSAIC SPLASH SCREEN - WHOOMP! */
-        if (!(font =
-              XLoadQueryFont(dsp,
-                             "-adobe-helvetica-medium-o-normal-*-*-180-*-*-p-*-iso8859-*"))) {
-		fprintf(stderr,"Warning: Cannot Get Font -adobe-helvetica-medium-o-normal-*-*-180-*-*-p-*-iso8859-*");
-		fprintf(stderr,"Warning: Splash Screen has been aborted.\n  Reason: Could not load version font.\n");
+        font = XLoadQueryFont(dsp,
+                              "-adobe-helvetica-medium-o-normal-*-*-180-*-*-p-*-iso8859-*");
+        if (!font)
+            font = XLoadQueryFont(dsp,
+                                  "-*-helvetica-medium-o-normal-*-*-180-*-*-*-*-iso8859-*");
+        if (!font)
+            font = XLoadQueryFont(dsp, "fixed");
+        if (!font) {
+		fprintf(stderr,"Warning: Could not load splash version font; splash screen disabled.\n");
 		set_pref_boolean(eSPLASHSCREEN,False);
-		goto splash_goto;
+		goto nosplash;
 	}
 
         fontW = font->max_bounds.rbearing;
@@ -4545,6 +4549,7 @@ splash_goto:
         XSync (dsp, False);
         XtReleaseGC(splash,gc);
     }
+nosplash:
         
     XtAppAddActions(app_context, balloon_action, 2);
     XtAppAddActions(app_context, toplevel_actions, 1);

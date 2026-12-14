@@ -204,11 +204,20 @@ static long wrapFont (char *name)
 /* somehow XFontStruct doesn't work here on 64-bit, so just use void* */
 static XtArgVal wrapFont (char *name)
 {
-  void *font = XLoadQueryFont(dsp, name);
-  if (font == NULL) {
-    fprintf(stderr, "Could not load font %s, using fixed font\n", name);
-    return ((XtArgVal)XLoadQueryFont(dsp, "fixed"));
-  }
+  XFontStruct *font = XLoadQueryFont(dsp, name);
+
+  if (font == NULL)
+    font = XLoadQueryFont(dsp, "-misc-fixed-medium-r-normal--14-130-75-75-c-70-iso8859-1");
+  if (font == NULL)
+    font = XLoadQueryFont(dsp, "-*-fixed-medium-r-normal-*-*-140-*-*-*-*-iso8859-*");
+  if (font == NULL)
+    font = XLoadQueryFont(dsp, "fixed");
+  if (font == NULL)
+    font = XLoadQueryFont(dsp, "9x15");
+  if (font == NULL)
+    font = XLoadQueryFont(dsp, "*");
+  if (font == NULL)
+    fprintf(stderr, "Warning: Could not load font '%s' or any fallback font.\n", name);
   return ((XtArgVal)font);
 }
 
