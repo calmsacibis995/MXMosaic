@@ -7,10 +7,16 @@ MXMosaic merge notes (2026-12-14)
 - CK alternative renderer is the default (`*classicRenderer: False` /
   eBETTER_RENDERER default). The classic renderer remains available at runtime
   via Options -> "Use Classic Renderer".
-- Imported CK sources/assets: libwww2/HTTPScurl.c/.h (HTTPS via external curl;
-  present but not wired into default Makefiles), libhtmlw/HTMLutf8.h,
-  src/MOSAIC_VERSION.h (version string set to 2.7b11 for this MXMosaic release), src/bitmaps/gopher_url.xbm,
-  and CK source updates across libwww2/libhtmlw/libXmx/libnut/src.
+- Imported CK sources/assets: libwww2/HTTPScurl.c/.h, libhtmlw/HTMLutf8.h,
+  src/MOSAIC_VERSION.h (version string set to 2.7b11 for this MXMosaic release),
+  src/bitmaps/gopher_url.xbm, and CK source updates across
+  libwww2/libhtmlw/libXmx/libnut/src.
+- HTTPS support enabled (from available Mosaic-CK/VMS Mosaic HTTPS options):
+  wired libwww2/HTTPScurl.c into libwww2/Makefile and enabled DIRECT_HTTPS/HAS_CURL
+  in makefiles/Makefile.linux and makefiles/Makefile.darwin. This uses external
+  curl for https:// fetches. VMS Mosaic's native OpenSSL HTTP/HTTPS stack was not
+  ported wholesale because it is tightly coupled to VMS Mosaic-specific UI/cookie/
+  multi-load/socket code; selective VMS bug-fix porting remains follow-up work.
 - Post-merge build fixes (macOS clang / make darwin): added missing prototypes
   and headers, fixed implicit-int/K&R declarations, resolved HTML.h include-guard
   collision, fixed HTFTP busy-state declarations, restored missing HTTP Accept

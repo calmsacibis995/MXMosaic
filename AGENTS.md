@@ -69,10 +69,11 @@ ncsa-mosaic       # after dpkg install
 ## Key Patches Applied for Modern Toolchains
 - `makefiles/Makefile.linux`: `-std=gnu89` added to CFLAGS (GCC 14 rejects
   implicit function declarations by default); X include path changed from
-  `/usr/X11R6/include` → `/usr/include`; removed stale `-L/usr/X11R6/lib`.
-- `makefiles/Makefile.darwin`: new macOS target using clang, `-std=gnu17`,
-  `-DMOTIF1_2 -DAPPLE -Dunix`, Homebrew OpenMotif + XQuartz paths, and
-  `-Wno-deprecated-non-prototype` (K&R definitions are kept intentionally).
+  `/usr/X11R6/include` → `/usr/include`; removed stale `-L/usr/X11R6/lib`;
+  `-DDIRECT_HTTPS -DHAS_CURL` enables the `HTTPScurl` https handler.
+- `makefiles/Makefile.darwin`: macOS target uses clang, `-std=gnu17`,
+  `-DMOTIF1_2 -DAPPLE -Dunix`, Homebrew OpenMotif + XQuartz paths,
+  `-Wno-deprecated-non-prototype`, and `-DDIRECT_HTTPS -DHAS_CURL` for HTTPS.
 - Post-merge macOS/clang compatibility fixes were applied to CK-imported modules (missing prototypes/includes, K&R/implicit-int declarations, include-guard collisions, obsolete `sys_errlist` declarations, and modern-libpng compatibility via the existing MXMosaic `readPNG.c`) while preserving MXMosaic makefiles/packaging and CK behavior.
 - Source cleanup for warning-free builds: `malloc.h` → `stdlib.h` on Apple,
   missing includes/prototypes, unused declarations/functions removed,

@@ -30,7 +30,7 @@ knrflag =
 #### --> *** For Motif 1.2 ON ANY PLATFORM, do -DMOTIF1_2 *** <--
 #### "unix" is used throughout the sources to select POSIX headers.  macOS
 #### is a Unix, but clang does not define the bare "unix" macro by default.
-sysconfigflags = -DMOTIF1_2 -DAPPLE -Dunix
+sysconfigflags = -DMOTIF1_2 -DAPPLE -Dunix -DDIRECT_HTTPS -DHAS_CURL
 
 #### System libraries.
 syslibs =

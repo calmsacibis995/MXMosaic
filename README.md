@@ -21,9 +21,14 @@ MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
   handling, alignment/`<notables>`/table/rendering improvements, progressive
   rendering, script/style handling, Gopher/news/security fixes, and saved
   preferences under `~/.mosaic/`.
-- CK-only sources/assets imported include `libwww2/HTTPScurl.c/.h` (HTTPS via
-  external `curl`, not wired into the default build), `libhtmlw/HTMLutf8.h`,
-  `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
+- HTTPS support is enabled in the default build via `libwww2/HTTPScurl.c`
+  (`-DDIRECT_HTTPS -DHAS_CURL`), which fetches `https://` URLs using an external
+  `curl` command (requires `curl` in `PATH`; certificate verification is
+  delegated to curl defaults). VMS Mosaic's native OpenSSL HTTPS path was
+  evaluated but not ported because it depends on VMS Mosaic-specific HTTP/UI
+  internals.
+- CK/VMS-derived sources/assets imported include `libwww2/HTTPScurl.c/.h`,
+  `libhtmlw/HTMLutf8.h`, `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
 - macOS build compatibility was restored after the merge by fixing
   clang/implicit-declaration issues in affected CK-imported modules while
   keeping CK behavior.
@@ -42,9 +47,14 @@ MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
   handling, alignment/`<notables>`/table/rendering improvements, progressive
   rendering, script/style handling, Gopher/news/security fixes, and saved
   preferences under `~/.mosaic/`.
-- CK-only sources/assets imported include `libwww2/HTTPScurl.c/.h` (HTTPS via
-  external `curl`, not wired into the default build), `libhtmlw/HTMLutf8.h`,
-  `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
+- HTTPS support is enabled in the default build via `libwww2/HTTPScurl.c`
+  (`-DDIRECT_HTTPS -DHAS_CURL`), which fetches `https://` URLs using an external
+  `curl` command (requires `curl` in `PATH`; certificate verification is
+  delegated to curl defaults). VMS Mosaic's native OpenSSL HTTPS path was
+  evaluated but not ported because it depends on VMS Mosaic-specific HTTP/UI
+  internals.
+- CK/VMS-derived sources/assets imported include `libwww2/HTTPScurl.c/.h`,
+  `libhtmlw/HTMLutf8.h`, `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
 - macOS build compatibility was restored after the merge by fixing
   clang/implicit-declaration issues in affected CK-imported modules while
   keeping CK behavior.
