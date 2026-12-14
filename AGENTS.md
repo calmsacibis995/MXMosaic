@@ -5,7 +5,7 @@
 **Purpose**: NCSA Mosaic 2.7b6, merged with Mosaic-CK 2.7ck13, with extensions — one of the first
 graphical web browsers (1993–1997)
 **Status**: Active packaging, upstream archived
-**Repository**: git@github.com:Vitexus/MXMosaic.git
+**Repository**: git@github.com:calmsacibis995/MXMosaic.git
 **AppStream ID**: `edu.illinois.ncsa.mosaic`
 **Debian package**: `ncsa-mosaic` version `2.7b11-1`
 **Jenkins pipeline**: https://jenkins.proxy.spojenet.cz/job/Building/job/MXMosaic/

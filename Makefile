@@ -162,3 +162,23 @@ clean:
 	cd src; $(MAKE) clean MOSAIC="Mosaic"
 	@echo "Done cleaning..."
 
+rpm:
+	mkdir -p dist/rpmbuild/BUILD dist/rpmbuild/RPMS dist/rpmbuild/SOURCES dist/rpmbuild/SPECS dist/rpmbuild/SRPMS
+	rm -rf dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11
+	mkdir -p dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11
+	tar --exclude='./dist' --exclude='./.git' --exclude='./debian/ncsa-mosaic' -cf - . | (cd dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11 && tar xf -)
+	tar -C dist/rpmbuild/SOURCES -czf dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11.tar.gz ncsa-mosaic-2.7b11
+	rpmbuild -bb ncsa-mosaic.spec \
+		--define "_topdir $(CURDIR)/dist/rpmbuild"
+	@echo "RPM(s) written to dist/rpmbuild/RPMS/"
+
+srpm:
+	mkdir -p dist/rpmbuild/BUILD dist/rpmbuild/RPMS dist/rpmbuild/SOURCES dist/rpmbuild/SPECS dist/rpmbuild/SRPMS
+	rm -rf dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11
+	mkdir -p dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11
+	tar --exclude='./dist' --exclude='./.git' --exclude='./debian/ncsa-mosaic' -cf - . | (cd dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11 && tar xf -)
+	tar -C dist/rpmbuild/SOURCES -czf dist/rpmbuild/SOURCES/ncsa-mosaic-2.7b11.tar.gz ncsa-mosaic-2.7b11
+	rpmbuild -bs ncsa-mosaic.spec \
+		--define "_topdir $(CURDIR)/dist/rpmbuild"
+	@echo "SRPM written to dist/rpmbuild/SRPMS/"
+

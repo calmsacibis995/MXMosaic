@@ -7,3 +7,6 @@ debian/files
 debian/ncsa-mosaic.substvars
 /src/Mosaic.exe
 /.vs/
+
+# RPM build artifacts
+/dist/

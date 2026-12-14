@@ -9,6 +9,28 @@ at the University of Illinois (1993–1997). This fork improves upon the origina
 This tree now includes a full 3-way merge of Mosaic-CK 2.7ck13
 (`http://www.floodgap.com/retrotech/machten/mosaic/`, Cameron Kaiser) into
 MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
+2.7b9/macOS work are preserved. The application version string now reports
+`2.7ck13` (from `src/MOSAIC_VERSION.h`).
+
+### Mosaic-CK merge notes
+
+- Default renderer: Mosaic-CK's alternative renderer is enabled by default.
+- Classic renderer: available at runtime via **Options → Use Classic Renderer**
+  (resource: `*classicRenderer`, default `False`).
+- CK features retained in the merged source include UTF-8/Windows-1252 entity
+  handling, alignment/`<notables>`/table/rendering improvements, progressive
+  rendering, script/style handling, Gopher/news/security fixes, and saved
+  preferences under `~/.mosaic/`.
+- CK-only sources/assets imported include `libwww2/HTTPScurl.c/.h` (HTTPS via
+  external `curl`, not wired into the default build), `libhtmlw/HTMLutf8.h`,
+  `src/MOSAIC_VERSION.h`, and `src/bitmaps/gopher_url.xbm`.
+- macOS build compatibility was restored after the merge by fixing
+  clang/implicit-declaration issues in affected CK-imported modules while
+  keeping CK behavior.
+
+This tree now includes a full 3-way merge of Mosaic-CK 2.7ck13
+(`http://www.floodgap.com/retrotech/machten/mosaic/`, Cameron Kaiser) into
+MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
 2.7b11/macOS work are preserved.
 
 ### Mosaic-CK merge notes
@@ -74,6 +96,30 @@ To open a specific URL on launch:
 
 ```bash
 src/Mosaic https://example.com
+```
+
+## Building an RPM (Fedora / RHEL)
+
+The repository includes an RPM spec file at `ncsa-mosaic.spec` and convenience
+Make targets.
+
+### 1. Install build dependencies
+
+```bash
+sudo dnf install rpm-build gcc make motif-devel libjpeg-turbo-devel   libpng-devel libXmu-devel libXpm-devel libXt-devel libX11-devel   libXext-devel libICE-devel libSM-devel desktop-file-utils   libappstream-glib
+```
+
+### 2. Build the package
+
+```bash
+make rpm
+```
+
+This creates a source tarball and builds a binary RPM under
+`dist/rpmbuild/RPMS/`. To build only a source RPM:
+
+```bash
+make srpm
 ```
 
 ### macOS (Darwin)
