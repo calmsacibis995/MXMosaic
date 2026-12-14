@@ -3665,7 +3665,7 @@ static mo_window *mo_make_window (Widget parent, mo_window *parentw)
   Atom WM_DELETE_WINDOW;
   char buf[80];
 
-  sprintf(pre_title,"Floodgap X Mosaic-CK %s",MO_VERSION_STRING);
+  sprintf(pre_title,"MXMosaic Version %s",MO_VERSION_STRING);
   sprintf(buf,"%s: ",pre_title);
   XmxSetArg (XmNtitle, (long)buf);
   XmxSetArg (XmNiconName, (long)"Mosaic");
@@ -4491,7 +4491,7 @@ splash_goto:
 		goto splash_goto;
 	}
 
-        sprintf(s,"version %s",MO_VERSION_STRING);
+        sprintf(s,"MXMosaic variant version %s",MO_VERSION_STRING);
       
         l = strlen(s);
       

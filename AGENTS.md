@@ -2,11 +2,12 @@
 
 ## Project Overview
 **Type**: Debian Package (legacy C application)
-**Purpose**: NCSA Mosaic 2.7b9 base merged with Mosaic-CK 2.7ck13 — one of the first graphical web browsers (1993–1997)
+**Purpose**: NCSA Mosaic 2.7b6, merged with Mosaic-CK 2.7ck13, with extensions — one of the first
+graphical web browsers (1993–1997)
 **Status**: Active packaging, upstream archived
 **Repository**: git@github.com:Vitexus/MXMosaic.git
 **AppStream ID**: `edu.illinois.ncsa.mosaic`
-**Debian package**: `ncsa-mosaic` version `2.7b9-1` (upstream/source version string: `2.7ck13` via `src/MOSAIC_VERSION.h`)
+**Debian package**: `ncsa-mosaic` version `2.7b11-1`
 **Jenkins pipeline**: https://jenkins.proxy.spojenet.cz/job/Building/job/MXMosaic/
 
 ## Key Technologies
@@ -28,7 +29,7 @@ MXMosaic/
 ├── makefiles/
 │   ├── Makefile.linux  # Linux build config (patched for Debian 13)
 │   └── Makefile.darwin # macOS build config (clang + Homebrew Motif + XQuartz)
-├── debian/           # Debian packaging (ncsa-mosaic 2.7b9-1)
+├── debian/           # Debian packaging (ncsa-mosaic 2.7b11-1)
 └── AGENTS.md
 ```
 

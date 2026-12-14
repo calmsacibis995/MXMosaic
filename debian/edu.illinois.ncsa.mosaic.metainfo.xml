@@ -33,9 +33,9 @@
     <binary>ncsa-mosaic</binary>
   </provides>
   <releases>
-    <release version="2.7b9" date="1996-01-01">
+    <release version="2.7b11" date="2026-12-14">
       <description>
-        <p>NCSA Mosaic 2.7b9 community release, repackaged for modern Debian.</p>
+        <p>NCSA Mosaic 2.7b11 community release, repackaged for modern Debian.</p>
       </description>
     </release>
   </releases>

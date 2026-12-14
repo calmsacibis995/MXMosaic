@@ -9,7 +9,7 @@ MXMosaic merge notes (2026-12-14)
   via Options -> "Use Classic Renderer".
 - Imported CK sources/assets: libwww2/HTTPScurl.c/.h (HTTPS via external curl;
   present but not wired into default Makefiles), libhtmlw/HTMLutf8.h,
-  src/MOSAIC_VERSION.h (version string 2.7ck13), src/bitmaps/gopher_url.xbm,
+  src/MOSAIC_VERSION.h (version string set to 2.7b11 for this MXMosaic release), src/bitmaps/gopher_url.xbm,
   and CK source updates across libwww2/libhtmlw/libXmx/libnut/src.
 - Post-merge build fixes (macOS clang / make darwin): added missing prototypes
   and headers, fixed implicit-int/K&R declarations, resolved HTML.h include-guard

@@ -2,8 +2,6 @@
 
 ![NCSA Mosaic icon](debian/icons/mosaic_128x128.png)
 
-![NCSA Mosaic browser](http://github.com/downloads/alandipert/ncsa-mosaic/github.png "GitHub viewed with NCSA Mosaic")
-
 MXMosaic (Multimedia eXtended Mosaic) is a fork of NCSA Mosaic 2.7
 developed at the [National Center for Supercomputing Applications (NCSA)](https://www.ncsa.illinois.edu/)
 at the University of Illinois (1993–1997). This fork improves upon the original Mosaic by fixing bugs, and improving compatibility with modern systems, while maintaining its existing functionality and user interface. Packages for modern Debian/Ubuntu systems are also available.
@@ -11,8 +9,7 @@ at the University of Illinois (1993–1997). This fork improves upon the origina
 This tree now includes a full 3-way merge of Mosaic-CK 2.7ck13
 (`http://www.floodgap.com/retrotech/machten/mosaic/`, Cameron Kaiser) into
 MXMosaic. Mosaic-CK is based on NCSA Mosaic 2.7b5; MXMosaic packaging and
-2.7b9/macOS work are preserved. The application version string now reports
-`2.7ck13` (from `src/MOSAIC_VERSION.h`).
+2.7b11/macOS work are preserved.
 
 ### Mosaic-CK merge notes
 
@@ -136,7 +133,7 @@ dpkg-buildpackage -b -uc
 The resulting `.deb` is placed one directory above the source tree:
 
 ```
-../ncsa-mosaic_2.7b9-1_amd64.deb
+../ncsa-mosaic_2.7b11-1_amd64.deb
 ```
 
 ### Install build dependencies via mk-build-deps (recommended)
@@ -149,7 +146,7 @@ sudo mk-build-deps --install --remove debian/control
 ### Install the package
 
 ```bash
-sudo dpkg -i ../ncsa-mosaic_2.7b9-1_amd64.deb
+sudo dpkg -i ../ncsa-mosaic_2.7b11-1_amd64.deb
 sudo apt-get install -f   # resolve any missing runtime deps
 ncsa-mosaic
 ```
